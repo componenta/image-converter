@@ -10,7 +10,7 @@
 composer require componenta/image-converter
 ```
 
-Требования: PHP 8.4 или новее в пределах ветки 8.x, расширения `gd` и `exif`. Зависимости: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) и MIME Type Detector 2.
+Требования: PHP 8.4 или новее в пределах ветки 8.x, расширения `gd` и `exif`. Зависимости: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) и MIME Type Detector 3.
 
 Документация для версии 2.x. [Переход с предыдущей версии](UPGRADE.md).
 

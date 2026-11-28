@@ -26,12 +26,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: 698b9e95ddc011f5baa7dd815fad794f777d1694
+          ref: 3728385082731f9bef3839cf6677772f40568478
           path: .integration-compressor
       - uses: actions/checkout@v7
         with:
           repository: componenta/mimetype-detector
-          ref: 19e5e4ccf8416130198a902da1edfeb8379fb852
+          ref: c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be
           path: .integration-detector
       - uses: actions/checkout@v7
         with:
@@ -58,7 +58,7 @@ jobs:
                   "repositories" => [
                       ["type" => "path", "url" => $workspace . "/.integration-stream-reader", "options" => ["symlink" => true, "versions" => ["componenta/stream-reader" => "1.0.0"]]],
                       ["type" => "path", "url" => $workspace . "/.integration-file-reader", "options" => ["symlink" => true, "versions" => ["componenta/file-reader" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-detector", "options" => ["symlink" => true, "versions" => ["componenta/mimetype-detector" => "2.0.0"]]],
+                      ["type" => "path", "url" => $workspace . "/.integration-detector", "options" => ["symlink" => true, "versions" => ["componenta/mimetype-detector" => "3.0.0"]]],
                       ["type" => "path", "url" => $workspace . "/.integration-compressor", "options" => ["symlink" => true, "versions" => ["componenta/image-compressor" => "2.0.0"]]],
                       ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.0"]]],
                   ],
@@ -66,7 +66,7 @@ jobs:
                       "componenta/image-compressor" => "2.0.0",
                       "componenta/image-converter" => "2.0.0",
                       "componenta/config" => "^4.0",
-                      "componenta/mimetype-detector" => "^2.0",
+                      "componenta/mimetype-detector" => "^3.0",
                   ],
               ];
               file_put_contents(getenv("RUNNER_TEMP") . "/image-consumer/composer.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
