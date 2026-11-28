@@ -11,7 +11,7 @@ class ConversionException extends \RuntimeException implements ConversionExcepti
 {
     public static function unsupportedTarget(string $targetType): self
     {
-        return new self(sprintf('No image converter is registered for target type "%s".', $targetType));
+        return new self(sprintf('No image converter is registered for target type %s.', self::describeTarget($targetType)));
     }
 
     public static function undetectableSourceType(): self
@@ -22,10 +22,19 @@ class ConversionException extends \RuntimeException implements ConversionExcepti
     public static function unsupportedSourceType(string $sourceMimeType, string $targetType): self
     {
         return new self(sprintf(
-            'Image converter for target type "%s" does not support source MIME type "%s".',
-            $targetType,
+            'Image converter for target type %s does not support source MIME type "%s".',
+            self::describeTarget($targetType),
             $sourceMimeType,
         ));
+    }
+
+    /** Avoid reflecting control characters or unbounded caller input into diagnostics. */
+    private static function describeTarget(string $targetType): string
+    {
+        if (strlen($targetType) > 256 || preg_match('/[^\x20-\x7e]/', $targetType) === 1) {
+            return '[invalid or oversized target]';
+        }
+        return json_encode($targetType, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     public static function invalidQuality(int $quality): self

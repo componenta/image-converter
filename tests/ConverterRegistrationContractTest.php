@@ -228,3 +228,24 @@ test('malformed short alias declarations cannot be published through normalizati
     expect($service->targetMimeTypes)->toBe([]);
     expect($service->canConvert('source', 'good'))->toBeFalse();
 })->with(["\0special", "special\0", "special\n", "\rspecial", "\x0bspecial", '..special', '.image/x-special']);
+
+
+test('unsupported caller targets cannot inject control bytes or unbounded input into exceptions', function (string $target): void {
+    $service = registrationService([new RegistrationCodec('image/x-special')]);
+    try {
+        $service->convert('source', $target);
+        throw new LogicException('Expected target rejection.');
+    } catch (ConversionException $error) {
+        expect($error->getMessage())->toBe('No image converter is registered for target type [invalid or oversized target].');
+    }
+})->with(["bad\r\nfake-log", "bad\0target", "\xfftarget", str_repeat('x', 257)]);
+
+test('unsupported source diagnostics also avoid unbounded target input', function (): void {
+    $codec = new RegistrationCodec('image/x-special');
+    $detector = $this->createStub(\Componenta\Detector\MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willReturn(new \Componenta\Detector\MimeType('image/gif'));
+    $service = new ImageConverter([$codec], $detector);
+    $target = str_repeat(' ', 300) . 'image/x-special';
+    expect(fn() => $service->convert('source', $target))
+        ->toThrow(ConversionException::class, 'Image converter for target type [invalid or oversized target] does not support source MIME type "image/gif".');
+});
