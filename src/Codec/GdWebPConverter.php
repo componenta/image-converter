@@ -53,7 +53,7 @@ final class GdWebPConverter implements ImageConverterInterface, ImageConversionT
             throw new ConversionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/webp', $level, $this->limits);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/webp', $level, $this->limits, encodingOptions: $options?->encodingOptions, geometry: $options?->geometry);
 
         return new ConvertedImage($content, 'image/webp', 'webp');
     }

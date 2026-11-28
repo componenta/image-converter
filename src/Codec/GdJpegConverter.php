@@ -53,7 +53,7 @@ final class GdJpegConverter implements ImageConverterInterface, ImageConversionT
             throw new ConversionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/jpeg', $level, $this->limits);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/jpeg', $level, $this->limits, encodingOptions: $options?->encodingOptions, geometry: $options?->geometry);
 
         return new ConvertedImage($content, 'image/jpeg', 'jpg');
     }

@@ -53,7 +53,7 @@ final class GdAvifConverter implements ImageConverterInterface, ImageConversionT
             throw new ConversionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/avif', $level, $this->limits, avifSpeed: $options?->avifSpeed);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/avif', $level, $this->limits, avifSpeed: $options?->avifSpeed, encodingOptions: $options?->encodingOptions, geometry: $options?->geometry);
 
         return new ConvertedImage($content, 'image/avif', 'avif');
     }

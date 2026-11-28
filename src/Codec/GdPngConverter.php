@@ -53,7 +53,7 @@ final class GdPngConverter implements ImageConverterInterface, ImageConversionTa
             throw new ConversionException('PNG supports compressionLevel, not quality or avifSpeed.');
         }
         $level = $options->compressionLevel ?? $this->defaultCompressionLevel;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/png', $level, $this->limits);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/png', $level, $this->limits, encodingOptions: $options?->encodingOptions, geometry: $options?->geometry);
 
         return new ConvertedImage($content, 'image/png', 'png');
     }

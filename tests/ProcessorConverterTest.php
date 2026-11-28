@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+use Componenta\Image\Converter\Codec\GdJpegConverter;
+use Componenta\Image\Converter\Codec\ProcessorConverter;
+use Componenta\Image\Converter\Exception\ConversionException;
+use Componenta\Image\Converter\ImageConversionOptions;
+use Componenta\Image\Gd\GdEncodingOptions;
+use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageGeometryOptions;
+use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Image\Processing\ImageProcessingOptions;
+use Componenta\Image\Processing\ImageProcessorInterface;
+use Componenta\Image\Processing\ImageResize;
+
+test('generic conversion forwards engine-owned options and geometry in one processing call', function (): void {
+    $encoding = new class implements ImageEncodingOptionsInterface {
+        public string $targetMimeType { get => 'image/x-other'; }
+    };
+    $geometry = new ImageGeometryOptions(resize: ImageResize::fit(100, 100));
+    $limits = new ImageProcessingLimits(maxOutputBytes: 12);
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('supports')->with('image/x-custom', 'image/x-other')->willReturn(true);
+    $processor->expects($this->once())->method('process')->with(
+        'original',
+        $this->callback(static fn(ImageProcessingOptions $options): bool =>
+            $options->encodingOptions === $encoding && $options->geometry === $geometry),
+        $this->identicalTo($limits),
+    )->willReturn('converted');
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/x-other', ['image/x-custom']), 'other', ['other'], $limits);
+    expect($codec->supports('image/png'))->toBeFalse();
+    expect($codec->supports('IMAGE/X-CUSTOM'))->toBeTrue();
+    expect($codec->targetMimeType)->toBe('image/x-other');
+    expect($codec->targetAliases)->toBe(['other']);
+    expect($codec->convert('original', new ImageConversionOptions(encodingOptions: $encoding, geometry: $geometry))->content)->toBe('converted');
+});
+
+test('generic conversion rejects mismatched target and ambiguous settings', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/jpeg']), 'png');
+    $foreign = new GdEncodingOptions('image/webp');
+    expect(fn() => $codec->convert('raw', new ImageConversionOptions(encodingOptions: $foreign)))
+        ->toThrow(ConversionException::class, 'match the codec target');
+    expect(fn() => new ImageConversionOptions(quality: 80, encodingOptions: $foreign))->toThrow(ConversionException::class);
+    expect(fn() => $codec->convert('raw', new ImageConversionOptions(compressionLevel: 6)))->toThrow(ConversionException::class);
+});
+
+test('processor adapters enforce the configured output byte limit even for custom processors', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willReturn('longer');
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/jpeg']), 'png', limits: new ImageProcessingLimits(maxOutputBytes: 5));
+    expect(fn() => $codec->convert('raw'))->toThrow(ConversionException::class, 'output byte limit');
+});
+
+test('built-in GD codec forwards explicit settings and geometry in one processing call', function (): void {
+    $encoding = new GdEncodingOptions('image/jpeg', quality: 80);
+    $geometry = new ImageGeometryOptions(resize: ImageResize::fit(100, 100));
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('process')->with(
+        'raw',
+        $this->callback(static fn(ImageProcessingOptions $options): bool =>
+            $options->encodingOptions === $encoding && $options->geometry === $geometry),
+        $this->isInstanceOf(ImageProcessingLimits::class),
+    )->willReturn('out');
+    expect((new GdJpegConverter(processor: $processor))->convert('raw', new ImageConversionOptions(encodingOptions: $encoding, geometry: $geometry))->content)->toBe('out');
+});

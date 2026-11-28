@@ -5,18 +5,19 @@ declare(strict_types=1);
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
-use Componenta\Image\Converter\ConvertedImage;
+use Componenta\Image\Converter\Codec\ProcessorConverter;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConverter;
-use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
-use Componenta\Image\Compressor\CompressedImage;
+use Componenta\Image\Compressor\Codec\ProcessorCompressor;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressor;
-use Componenta\Image\Compressor\ImageCompressorInterface;
+use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Image\Processing\ImageProcessingOptions;
+use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
 
 require $argv[1];
@@ -44,24 +45,35 @@ $detector = new class implements MimeTypeDetectorInterface {
         return new MimeType('image/x-custom');
     }
 };
-$converter = new class implements ImageConverterInterface, ImageConversionTargetProviderInterface {
+$processor = new class implements ImageProcessorInterface {
+    public int $calls = 0;
+
+    public function supports(string $sourceMimeType, string $targetMimeType): bool
+    {
+        return $sourceMimeType === 'image/x-custom'
+            && in_array($targetMimeType, ['image/x-custom', 'image/x-other'], true);
+    }
+
+    public function process(string $raw, ImageProcessingOptions $options, ImageProcessingLimits $limits = new ImageProcessingLimits()): string
+    {
+        ++$this->calls;
+        if ($options->targetMimeType === 'image/x-custom') {
+            return 'small';
+        }
+        if ($options->encodingOptions === null) {
+            throw new RuntimeException('Custom encoding options were not forwarded.');
+        }
+        return 'converted';
+    }
+};
+$encoding = new class implements ImageEncodingOptionsInterface {
     public string $targetMimeType { get => 'image/x-other'; }
-    public array $targetAliases { get => []; }
-    public function supports(string $mimeType): bool { return $mimeType === 'image/x-custom'; }
-    public function convert(string|StreamInterface $source, ?ImageConversionOptions $options = null): ConvertedImage
-    {
-        return new ConvertedImage('converted', 'image/x-other', 'other');
-    }
 };
-$compressor = new class implements ImageCompressorInterface {
-    public function supports(string $mimeType): bool { return $mimeType === 'image/x-custom'; }
-    public function compress(string|StreamInterface $source, ?ImageCompressionOptions $options = null): CompressedImage
-    {
-        return new CompressedImage('small', 'image/x-custom', 'custom');
-    }
-};
-if ((new ImageConverter([$converter], $detector))->convert('source', 'image/x-other')->content !== 'converted'
-    || (new ImageCompressor([$compressor], $detector))->compress('source')->content !== 'small') {
-    throw new RuntimeException('Custom codecs failed without the GD implementation.');
+$converter = new ProcessorConverter($processor, new ImageProcessingOptions('image/x-other', ['image/x-custom']), 'other');
+$compressor = new ProcessorCompressor($processor, new ImageProcessingOptions('image/x-custom', ['image/x-custom']), 'custom');
+if ((new ImageConverter([$converter], $detector))->convert('source', 'image/x-other', new ImageConversionOptions(encodingOptions: $encoding))->content !== 'converted'
+    || (new ImageCompressor([$compressor], $detector))->compress('source', new ImageCompressionOptions(onlyIfSmaller: true))->content !== 'small'
+    || $processor->calls !== 2) {
+    throw new RuntimeException('Processor codecs failed without the GD implementation.');
 }
-echo "Custom-only consumer passed without the GD package.\n";
+echo "Engine-independent processor consumer passed without the GD package.\n";

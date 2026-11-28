@@ -43,3 +43,5 @@
 - The default DI provider no longer aliases `ImageConverterInterface` to WebP. Resolve `ImageConverter` or register an explicit fixed-format codec binding.
 
 - Install `componenta/gd-image-processor:^1.0` explicitly when using built-in GD codecs. Custom codecs can be used without it. GD codecs accept an optional processor compatible with GD encoding options.
+
+- `ProcessorConverter` adapts an arbitrary `ImageProcessorInterface`; per-call `encodingOptions` accepts engine-owned settings without combining them with convenience fields. Both generic and GD codecs accept `geometry` for one-pass conversion and resize/crop.

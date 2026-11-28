@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Image\Converter;
 
 use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Image\Processing\MimeTypeAliases;
 
 use Componenta\Image\Converter\Exception\ConversionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
@@ -280,12 +281,8 @@ final class ImageConverter
         if (!$isMime && str_starts_with($name, '.') && !str_contains($name, '/')) {
             $name = substr($name, 1);
         }
-        $name = match ($name) {
-            'jpg', 'pjpeg', 'jpeg' => 'jpeg',
-            'x-png', 'png' => 'png',
-            default => $name,
-        };
+        $mime = MimeTypeAliases::normalize('image/' . ($name === 'jpg' ? 'jpeg' : $name));
 
-        return $isMime ? 'image/' . $name : $name;
+        return $isMime ? $mime : substr($mime, 6);
     }
 }

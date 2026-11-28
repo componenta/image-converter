@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Componenta\Image\Converter;
 
 use Componenta\Image\Converter\Exception\ConversionException;
+use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageGeometryOptions;
 
 final readonly class ImageConversionOptions
 {
@@ -13,7 +15,12 @@ final readonly class ImageConversionOptions
         public ?int $quality = null,
         public ?int $compressionLevel = null,
         public ?int $avifSpeed = null,
+        public ?ImageEncodingOptionsInterface $encodingOptions = null,
+        public ?ImageGeometryOptions $geometry = null,
     ) {
+        if ($encodingOptions !== null && ($quality !== null || $compressionLevel !== null || $avifSpeed !== null)) {
+            throw new ConversionException('Explicit encoding options cannot be combined with convenience encoding settings.');
+        }
         if ($quality !== null && ($quality < 0 || $quality > 100)) {
             throw ConversionException::invalidQuality($quality);
         }
