@@ -387,3 +387,20 @@ try {
     }
 }
 echo "Sparse BMP conversion and RLE framing passed.", PHP_EOL;
+
+
+// Reject an out-of-range index in an otherwise complete uncompressed BMP.
+$invalidRow = "\x01\x02\x01\x02\x01\xff\xff\xff";
+$uncompressedBmp = 'BM' . pack('VvvV', $offset + 16, 0, 0, $offset)
+    . pack('V3v2V6', 40, 5, 2, 1, 8, 0, 16, 0, 0, 2, 0)
+    . $palette . $invalidRow . $invalidRow;
+try {
+    $converter->convert($uncompressedBmp, 'png');
+    throw new RuntimeException('Conversion accepted an unavailable BMP palette entry.');
+} catch (ConversionExceptionInterface $error) {
+    if (!str_contains($error->getMessage(), 'unavailable palette entry')
+        || !$error->getPrevious() instanceof \Componenta\Image\Processing\Exception\ImageProcessingExceptionInterface) {
+        throw $error;
+    }
+}
+echo "BMP uncompressed palette guard passed through conversion facade.", PHP_EOL;
