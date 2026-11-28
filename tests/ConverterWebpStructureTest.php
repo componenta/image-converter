@@ -141,3 +141,24 @@ test('WebP still-image guard ignores unflagged animation control and permits val
     WebpStructure::assertStatic($lossless);
     expect(imagecreatefromstring($codec->convert($lossless)->content))->toBeInstanceOf(GdImage::class);
 });
+
+
+test('shared WebP alpha framing rejects ambiguous transparency through the public codec', function (string $kind, bool $asStream): void {
+    $codec = new GdPngConverter();
+    if (!$codec->supports('image/webp')) {
+        $this->markTestSkipped('Native codec unavailable.');
+    }
+    $bitstream = webpStructureBitstream(webpFramingFixture());
+    $header = webpStructureChunk('VP8X', "\x10\0\0\0\x1f\0\0\x17\0\0");
+    $alpha = webpStructureChunk('ALPH', "\0" . str_repeat(str_repeat("\0", 16) . str_repeat("\xff", 16), 24));
+    $opaque = webpStructureChunk('ALPH', "\0" . str_repeat("\xff", 32 * 24));
+    $source = webpStructureContainer(match ($kind) {
+        'duplicate' => $header . $alpha . $opaque . $bitstream,
+        'late' => $header . $bitstream . $alpha,
+        'late duplicate' => $header . $alpha . $bitstream . $opaque,
+    });
+    $stream = Utils::streamFor($source);
+    $stream->seek(3);
+    expect(fn() => $codec->convert($asStream ? $stream : $source))->toThrow(ConversionException::class, 'WebP alpha chunk');
+    expect($stream->tell())->toBe(3);
+})->with(['duplicate', 'late', 'late duplicate'])->with([false, true]);
