@@ -96,3 +96,40 @@ test('stream capability probing converts a seekability failure into a negative r
     $service = new ImageConverter([new GdJpegConverter()], $detector);
     expect($service->canConvert($stream, 'jpeg'))->toBeFalse();
 });
+
+test('the image source adapter honors the entire shared stream exception contract', function (): void {
+    $cause = new class('external stream failure') extends \Exception implements \Componenta\Stdlib\Exception\StreamExceptionInterface {};
+    $stream = $this->createMock(StreamInterface::class);
+    $stream->method('isReadable')->willReturn(true);
+    $stream->method('isSeekable')->willReturn(true);
+    $stream->method('tell')->willReturn(2);
+    $stream->method('eof')->willReturn(false);
+    $stream->method('read')->willThrowException($cause);
+    $stream->expects($this->once())->method('seek')->with(2);
+    try {
+        \Componenta\Image\Converter\Internal\SourceReader::read($stream, 4);
+        $this->fail('Expected image stream failure.');
+    } catch (ConversionStreamExceptionInterface $error) {
+        expect($error->getPrevious())->toBe($cause);
+    }
+});
+
+test('an input byte limit failure remains a conversion failure when restoration also fails', function (): void {
+    $cause = new RuntimeException('restore failed');
+    $stream = $this->createMock(StreamInterface::class);
+    $stream->method('isReadable')->willReturn(true);
+    $stream->method('isSeekable')->willReturn(true);
+    $stream->method('tell')->willReturn(2);
+    $stream->method('eof')->willReturn(false);
+    $stream->method('read')->willReturnCallback(static fn(int $length): string => str_repeat('a', $length));
+    $stream->expects($this->once())->method('seek')->with(2)->willThrowException($cause);
+    try {
+        \Componenta\Image\Converter\Internal\SourceReader::read($stream, 3);
+        $this->fail('Expected combined stream failure.');
+    } catch (ConversionStreamPositionRestoreExceptionInterface $error) {
+        expect($error->getPrevious())->toBe($cause);
+        expect($error->readFailure)->toBeInstanceOf(ConversionExceptionInterface::class);
+        expect($error->readFailure->getPrevious())->toBeInstanceOf(\Componenta\Stdlib\Exception\StreamSizeLimitException::class);
+    }
+});
+

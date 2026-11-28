@@ -33,7 +33,7 @@ final class SourceReader
 
         try {
             return StreamReader::read($source, $maxBytes);
-        } catch (\RuntimeException $error) {
+        } catch (ReaderExceptionInterface|\RuntimeException $error) {
             throw self::translate($error);
         }
     }

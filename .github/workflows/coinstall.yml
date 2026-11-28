@@ -26,12 +26,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: bf9558aebe58419c8af955d4547830b8998e72b5
+          ref: c0324df585ec7ef3ab403f639bf1f5d559de27dc
           path: .integration-compressor
       - uses: actions/checkout@v7
         with:
           repository: componenta/mimetype-detector
-          ref: 9c3beb56fbf1c6c6be0951fa4ed5d4736ba46b8a
+          ref: 664f31410c14f3107e3787dece3caf2ff76c6906
           path: .integration-detector
       - uses: actions/checkout@v7
         with:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/stream-reader
-          ref: 97779ceb09cc119c047aa7fdf388b8a205c00778
+          ref: a1ec0bc9cba4afdee9ad0592f5e663b399846736
           path: .integration-stream-reader
       - uses: shivammathur/setup-php@v2
         with:
