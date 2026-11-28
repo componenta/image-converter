@@ -128,7 +128,7 @@ final class ImageConverter
      */
     public function convert(string|StreamInterface $source, string $targetType, ?ImageConversionOptions $options = null): ConvertedImage
     {
-        $registration = $this->requireTarget($targetType);
+        $registration = $this->requireTarget($targetType, $options);
         $source = SourceReader::read($source, $this->limits->maxInputBytes);
 
         return $this->convertBytes($source, $targetType, $options, $registration);
@@ -141,7 +141,7 @@ final class ImageConverter
      */
     public function convertFile(string $path, string $targetType, ?ImageConversionOptions $options = null): ConvertedImage
     {
-        $registration = $this->requireTarget($targetType);
+        $registration = $this->requireTarget($targetType, $options);
         $source = FileReader::read($path, $this->limits->maxInputBytes);
 
         return $this->convertBytes($source, $targetType, $options, $registration);
@@ -151,10 +151,15 @@ final class ImageConverter
      * @return array{codec: ImageConverterInterface, format: string}
      * @throws ConversionException
      */
-    private function requireTarget(string $targetType): array
+    private function requireTarget(string $targetType, ?ImageConversionOptions $options): array
     {
-        return $this->findTarget($targetType)
+        $registration = $this->findTarget($targetType)
             ?? throw ConversionException::unsupportedTarget($targetType);
+        if ($options?->encodingOptions !== null
+            && $options->encodingOptions->targetMimeType !== $registration['format']) {
+            throw new ConversionException('Encoding options must match the requested target format.');
+        }
+        return $registration;
     }
 
     /**

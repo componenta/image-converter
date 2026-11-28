@@ -382,3 +382,5 @@ $converter = $container->get(ImageConverter::class);
 ### Обработчик независимого процессора и геометрия
 
 `Codec\ProcessorConverter::__construct(ImageProcessorInterface $processor, ImageProcessingOptions $processing, string $extension, array $targetAliases = [], ImageProcessingLimits $limits = new ImageProcessingLimits())` адаптирует произвольный процессор к реестру преобразования. Передайте обработчик конструктору `ImageConverter` или зарегистрируйте через `addConverter()`. Настройки вызова принимают `encodingOptions: ImageEncodingOptionsInterface` и `geometry: ImageGeometryOptions`; целевой MIME-тип явных настроек должен совпадать с форматом обработчика. Универсальный обработчик не интерпретирует поля качества, уровня и скорости; их смысл определяет реализация процессора. Встроенные обработчики GD также принимают явные настройки кодирования и геометрию, поэтому обрезка, изменение размеров и преобразование выполняются за один проход декодирования и кодирования.
+
+Явные параметры кодирования должны соответствовать запрошенному целевому формату. Несовпадение отклоняется до чтения потока или файла, в том числе при использовании стороннего обработчика.

@@ -78,3 +78,18 @@ test('generic converter validates aliases and snapshots references', function ()
     $alias = 'mutated';
     expect($codec->targetAliases)->toBe(['original']);
 });
+
+test('explicit encoding mismatch is rejected before source acquisition or custom codec execution', function (): void {
+    $detector = $this->createMock(\Componenta\Detector\MimeTypeDetectorInterface::class);
+    $detector->expects($this->never())->method('detectMimeType');
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->never())->method('process');
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/jpeg', ['image/png']), 'jpg');
+    $service = new \Componenta\Image\Converter\ImageConverter([$codec], $detector);
+    $stream = $this->createMock(\Psr\Http\Message\StreamInterface::class);
+    $stream->expects($this->never())->method('isSeekable');
+    $stream->expects($this->never())->method('read');
+    $options = new ImageConversionOptions(encodingOptions: new GdEncodingOptions('image/png'));
+    expect(fn() => $service->convert($stream, 'image/jpg', $options))->toThrow(ConversionException::class, 'match the requested target format');
+    expect(fn() => $service->convertFile('unreadable-source', 'jpeg', $options))->toThrow(ConversionException::class, 'match the requested target format');
+});

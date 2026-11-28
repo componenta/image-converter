@@ -382,3 +382,5 @@ Register `ImageProcessingLimits::class` to configure default factory limits, and
 ### Engine-independent codecs and geometry
 
 `Codec\ProcessorConverter::__construct(ImageProcessorInterface $processor, ImageProcessingOptions $processing, string $extension, array $targetAliases = [], ImageProcessingLimits $limits = new ImageProcessingLimits())` adapts any processor to the conversion registry. Register it with `ImageConverter::addConverter()` or pass it to the constructor. Its per-call options accept `encodingOptions: ImageEncodingOptionsInterface` and `geometry: ImageGeometryOptions`; explicit encoding settings must use the same target MIME type. The generic codec rejects convenience quality/level/speed settings because their meaning belongs to the engine. Built-in GD codecs also accept explicit encoding options and geometry, so crop, resize and conversion can run in one decoding/encoding pass.
+
+Explicit engine encoding options must match the requested target format. The orchestrator rejects a mismatch before acquiring a source stream or file, including when a custom codec is registered.
