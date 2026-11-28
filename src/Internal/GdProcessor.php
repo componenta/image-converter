@@ -12,6 +12,7 @@ use Componenta\Image\Processing\Exception\ImageProcessingException;
 use Componenta\Image\Processing\GdProcessor as SharedProcessor;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
+use Componenta\Image\Processing\MimeTypeAliases;
 use Psr\Http\Message\StreamInterface;
 
 /** @internal Adapts the conversion contract to the shared byte processor. */
@@ -22,7 +23,8 @@ final class GdProcessor
     /** @param list<string> $allowed */
     public static function supports(string $source, array $allowed, string $target): bool
     {
-        return SharedProcessor::supports($source, $allowed, $target);
+        $source = MimeTypeAliases::normalize($source);
+        return in_array($source, $allowed, true) && SharedProcessor::supports($source, $target);
     }
 
     /**
@@ -42,7 +44,13 @@ final class GdProcessor
         try {
             return SharedProcessor::process(
                 $raw,
-                new ImageProcessingOptions($target, $allowed, $quality, $avifSpeed),
+                new ImageProcessingOptions(
+                    $target,
+                    $allowed,
+                    quality: $target === 'image/png' ? null : $quality,
+                    compressionLevel: $target === 'image/png' ? $quality : null,
+                    avifSpeed: $avifSpeed,
+                ),
                 new ImageProcessingLimits(
                     $limits->maxInputBytes,
                     $limits->maxPixels,
