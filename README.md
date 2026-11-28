@@ -10,7 +10,7 @@ Convert still raster images to a selected format. For same-format recompression,
 composer require componenta/image-converter
 ```
 
-Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and the required GD codecs. Dependencies: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader) and MIME Type Detector 2.
+Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and the required GD codecs. Dependencies: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) and MIME Type Detector 2.
 
 Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 

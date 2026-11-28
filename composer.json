@@ -8,6 +8,7 @@
         "componenta/config": "^4.0",
         "componenta/file-reader": "^1.0",
         "componenta/mimetype-detector": "^2.0",
+        "componenta/stream-reader": "^1.0",
         "ext-exif": "*",
         "ext-gd": "*",
         "psr/container": "^2.0",

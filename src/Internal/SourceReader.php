@@ -9,9 +9,13 @@ use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamException;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamPositionRestoreException;
+use Componenta\Stdlib\Exception\StreamExceptionInterface as ReaderExceptionInterface;
+use Componenta\Stdlib\Exception\StreamPositionRestoreException as ReaderRestoreException;
+use Componenta\Stdlib\Exception\StreamSizeLimitException;
+use Componenta\Stdlib\StreamReader;
 use Psr\Http\Message\StreamInterface;
 
-/** @internal */
+/** @internal Translates shared stream acquisition failures to the image processing contract. */
 final class SourceReader
 {
     /**
@@ -21,66 +25,42 @@ final class SourceReader
     public static function read(string|StreamInterface $source, int $maxBytes): string
     {
         if (is_string($source)) {
-            self::assertSize($source, $maxBytes);
-
+            if (strlen($source) > $maxBytes) {
+                throw new ConversionException('Image source exceeds the input byte limit.');
+            }
             return $source;
         }
 
-        $position = null;
-        $failure = null;
         try {
-            if (!$source->isReadable()) {
-                throw new ConversionStreamException('Image source is not readable.');
-            }
-            if ($source->isSeekable()) {
-                $position = $source->tell();
-                $source->rewind();
-            }
-
-            $bytes = '';
-            $remaining = $maxBytes;
-            $madeProgress = true;
-            while (!$source->eof()) {
-                if (!$madeProgress) {
-                    throw new ConversionStreamException('Image source made no progress before EOF.');
-                }
-                $length = $remaining === 0 ? 1 : min(65536, $remaining);
-                $chunk = $source->read($length);
-                $count = strlen($chunk);
-                if ($count > $remaining) {
-                    throw new ConversionException('Image source exceeds the input byte limit.');
-                }
-                if ($count > $length) {
-                    throw new ConversionStreamException('Image stream returned more bytes than requested.');
-                }
-                $madeProgress = $count !== 0;
-                $bytes .= $chunk;
-                $remaining -= $count;
-            }
-
-            return $bytes;
-        } catch (\Throwable $error) {
-            $failure = $error instanceof \RuntimeException
-                && !$error instanceof ConversionExceptionInterface && !$error instanceof ConversionStreamExceptionInterface
-                ? new ConversionStreamException('Unable to read image source.', previous: $error)
-                : $error;
-            throw $failure;
-        } finally {
-            if ($position !== null) {
-                try {
-                    $source->seek($position);
-                } catch (\Throwable $error) {
-                    throw new ConversionStreamPositionRestoreException($error, $failure);
-                }
-            }
+            return StreamReader::read($source, $maxBytes);
+        } catch (\RuntimeException $error) {
+            throw self::translate($error);
         }
     }
 
-    /** @throws ConversionException */
-    private static function assertSize(string $source, int $maxBytes): void
+    private static function translate(\Throwable $error): \Throwable
     {
-        if (strlen($source) > $maxBytes) {
-            throw new ConversionException('Image source exceeds the input byte limit.');
+        if ($error instanceof ReaderRestoreException) {
+            return new ConversionStreamPositionRestoreException(
+                $error->getPrevious() ?? $error,
+                $error->readFailure === null ? null : self::translate($error->readFailure),
+            );
         }
+        if ($error instanceof StreamSizeLimitException) {
+            return new ConversionException('Image source exceeds the input byte limit.', previous: $error);
+        }
+        if ($error instanceof ReaderExceptionInterface) {
+            $previous = $error->getPrevious();
+            if ($previous instanceof ConversionExceptionInterface || $previous instanceof ConversionStreamExceptionInterface) {
+                return $previous;
+            }
+            return new ConversionStreamException($error->getMessage(), previous: $previous ?? $error);
+        }
+        if ($error instanceof \RuntimeException
+            && !$error instanceof ConversionExceptionInterface
+            && !$error instanceof ConversionStreamExceptionInterface) {
+            return new ConversionStreamException('Unable to read image source.', previous: $error);
+        }
+        return $error;
     }
 }
