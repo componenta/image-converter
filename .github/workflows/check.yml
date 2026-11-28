@@ -25,6 +25,13 @@ jobs:
           extensions: gd, exif
           tools: composer:v2
       - run: composer validate --strict
+      # Validate the revised 2.0.0 edition before its existing release is replaced.
+      # This changes only the CI working copy, not the published dependency constraint.
+      - name: Select revised MIME detector for refactoring checks
+        if: github.ref == 'refs/heads/refactor/image-processing-v2' || github.head_ref == 'refactor/image-processing-v2'
+        run: |
+          composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
+          composer require --no-interaction --no-update 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#1a2a6fa23bf70d065d47ba77b5a8eb082fc01623'
       - run: composer install --no-interaction --prefer-dist
       - run: find src tests benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer check

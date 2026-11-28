@@ -10,7 +10,7 @@ use Componenta\Image\Converter\Exception\ConversionFileExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
-use Componenta\Detector\DetectorException;
+use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Detector\MimeType;
@@ -164,7 +164,7 @@ final class ImageConverter
         $converter = $registration['codec'];
         try {
             $sourceMimeType = $this->detector->detectMimeType($source);
-        } catch (DetectorException $error) {
+        } catch (DetectorExceptionInterface $error) {
             throw new ConversionException('Unable to detect source image MIME type.', previous: $error);
         }
 
@@ -251,7 +251,7 @@ final class ImageConverter
     {
         try {
             $mime = $this->detector->detectMimeType($source);
-        } catch (DetectorException) {
+        } catch (DetectorExceptionInterface) {
             return false;
         }
 

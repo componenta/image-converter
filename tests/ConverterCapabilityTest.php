@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Detector\DetectorException;
+use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
@@ -151,7 +151,7 @@ test('file and byte probes agree on detection failure and unsupported detected f
         $detector->expects($this->exactly(2))->method('detectMimeType')->with($bytes)->willReturnCallback(
             static fn(): ?MimeType => match ($detected) {
                 null => null,
-                'failure' => throw new DetectorException('Detection failed.'),
+                'failure' => throw new class('Detection failed.') extends RuntimeException implements DetectorExceptionInterface {},
                 default => new MimeType($detected),
             },
         );
@@ -220,4 +220,30 @@ test('converter format checks preserve all target aliases and reject unknown tar
         expect($service->canConvertFile('unreadable-source', $target))->toBeFalse();
     }
     expect($codec->checked)->toBe([]);
+});
+
+test('a custom detector domain failure is translated without losing its cause', function (): void {
+    $cause = new class('Detection failed.') extends RuntimeException implements DetectorExceptionInterface {};
+    $detector = $this->createStub(MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willThrowException($cause);
+    $service = new ImageConverter([new ConverterCapabilityCodec()], $detector);
+    try {
+        $service->convert('source', 'jpeg');
+        $this->fail('Expected a conversion failure.');
+    } catch (ConversionExceptionInterface $error) {
+        expect($error->getPrevious())->toBe($cause);
+    }
+});
+
+test('unexpected detector defects are not treated as negative capabilities', function (): void {
+    $cause = new LogicException('Unexpected detector defect.');
+    $detector = $this->createStub(MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willThrowException($cause);
+    $service = new ImageConverter([new ConverterCapabilityCodec()], $detector);
+    try {
+        $service->canConvert('source', 'jpeg');
+        $this->fail('Expected the original detector defect.');
+    } catch (LogicException $error) {
+        expect($error)->toBe($cause);
+    }
 });
