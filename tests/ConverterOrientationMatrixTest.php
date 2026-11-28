@@ -97,3 +97,17 @@ test('shared duplicate EXIF rejection preserves the public codec exception contr
     expect(fn() => (new GdPngConverter())->convert($asStream ? $stream : $source))->toThrow(ConversionException::class, 'Duplicate JPEG EXIF');
     expect($stream->tell())->toBe(7);
 })->with([false, true]);
+
+
+test('shared IFD0 checks reject shadowed JPEG orientation without changing stream position', function (bool $asStream): void {
+    $raw = converterOrientationFixture(1, true);
+    $tiff = 'II' . pack('vVv', 42, 8, 2)
+        . pack('vvVv', 0x0112, 3, 1, 1) . "\0\0"
+        . pack('vvVv', 0x0112, 3, 1, 6) . "\0\0" . pack('V', 0);
+    $payload = "Exif\0\0" . $tiff;
+    $source = substr_replace($raw, "\xff\xe1" . pack('n', strlen($payload) + 2) . $payload, 2, unpack('nlength', $raw, 4)['length'] + 2);
+    $stream = \GuzzleHttp\Psr7\Utils::streamFor($source);
+    $stream->seek(7);
+    expect(fn() => (new GdPngConverter())->convert($asStream ? $stream : $source))->toThrow(ConversionException::class, 'Duplicate JPEG EXIF orientation tag');
+    expect($stream->tell())->toBe(7);
+})->with([false, true]);
