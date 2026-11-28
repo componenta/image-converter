@@ -10,7 +10,7 @@ use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Factory\ImageConverterFactory;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConverterInterface;
@@ -25,7 +25,7 @@ use Componenta\Config\Environment;
 
 test('empty construction uses no registered codecs and positional codecs use the default detector', function (): void {
     $image = imagecreatetruecolor(8, 8);
-    $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $empty = new ImageConverter();
     expect($empty->canConvert($source, 'jpeg'))->toBeFalse();
     $service = new ImageConverter([new GdJpegConverter()]);
@@ -63,7 +63,7 @@ test('default factory registers exactly the available built-in codecs and matche
 
 test('static factory forwards the supplied detector and shared limits', function (): void {
     $image = imagecreatetruecolor(3, 2);
-    $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->exactly(2))->method('detectMimeType')->with($source)->willReturn(new MimeType('image/png'));
     $limits = new ImageConversionLimits(maxPixels: 5);

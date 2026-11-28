@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
 test('JPEG conversion stores opaque RGB PNG without changing any decoded pixels', function (bool $progressive, int $level): void {
     $image = imagecreatetruecolor(37, 23);
@@ -16,7 +16,7 @@ test('JPEG conversion stores opaque RGB PNG without changing any decoded pixels'
         }
     }
     imageinterlace($image, $progressive);
-    $source = EncodedOutput::capture(static fn(): bool => imagejpeg($image, null, 93));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image, null, 93));
     $reference = imagecreatefromstring($source);
     expect($reference)->toBeInstanceOf(GdImage::class);
 
@@ -47,7 +47,7 @@ test('conversion of an alpha-bearing WebP or AVIF keeps the alpha channel in PNG
     if (!$codec->supports('image/' . $format)) {
         $this->markTestSkipped('Required source codec unavailable.');
     }
-    $source = EncodedOutput::capture(static fn(): bool => match ($format) {
+    $source = ImageFixtureEncoder::capture(static fn(): bool => match ($format) {
         'webp' => imagewebp($image, null, 100),
         'avif' => imageavif($image, null, 100, 10),
     });

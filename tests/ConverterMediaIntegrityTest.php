@@ -6,7 +6,7 @@ use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
 test('rejects animated PNG rather than losing frames', function (): void {
     $source = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAACAAAAAgAAAAAAAAAAAAEACgAA6FTcAAAAABRJREFUeJxj/M/A0MDAwMDAxAAFABglAYNGiJUnAAAAGmZjVEwAAAABAAAAAgAAAAIAAAAAAAAAAAABAAoAAHMnNtQAAAAYZmRBVAAAAAJ4nGNkYPj/n4GBgYGJAQoAHRkCAunm7jEAAAAASUVORK5CYII=', true);
@@ -29,7 +29,7 @@ test('preserves PNG alpha when converting to WebP', function (): void {
     imagealphablending($source, false);
     imagesavealpha($source, true);
     imagefill($source, 0, 0, imagecolorallocatealpha($source, 10, 80, 120, 127));
-    $bytes = EncodedOutput::capture(static fn(): bool => imagepng($source));
+    $bytes = ImageFixtureEncoder::capture(static fn(): bool => imagepng($source));
     $codec = new GdWebPConverter();
     if (!$codec->supports('image/png')) {
         $this->markTestSkipped('Target codec is unavailable.');

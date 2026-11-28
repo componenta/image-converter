@@ -7,7 +7,7 @@ use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 
 use Componenta\Image\Converter\ImageConversionLimits;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 function converterIntegrityFixture(string $format): string
@@ -16,7 +16,7 @@ function converterIntegrityFixture(string $format): string
     imagefilledrectangle($image, 0, 0, 15, 15, imagecolorallocate($image, 230, 20, 10));
     imagefilledrectangle($image, 16, 0, 31, 15, imagecolorallocate($image, 10, 30, 230));
 
-    return EncodedOutput::capture(static fn(): bool => match ($format) {
+    return ImageFixtureEncoder::capture(static fn(): bool => match ($format) {
         'png' => imagepng($image),
         'jpeg' => imagejpeg($image),
     });
@@ -130,7 +130,7 @@ test('AVIF with a compatible avif brand and no movie box remains supported', fun
         $this->markTestSkipped('AVIF decoding is unavailable.');
     }
     $image = imagecreatetruecolor(16, 8);
-    $source = EncodedOutput::capture(static fn(): bool => imageavif($image, null, 80));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imageavif($image, null, 80));
     // GD includes avif in the compatible brand list.
     $source = substr_replace($source, 'mif1', 8, 4);
     expect(getimagesizefromstring($source)['mime'])->toBe('image/avif');

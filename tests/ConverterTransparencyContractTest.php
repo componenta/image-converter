@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
 function converterTransparencyFixture(string $kind): string
 {
@@ -29,7 +29,7 @@ function converterTransparencyFixture(string $kind): string
     imagefilledrectangle($image, 0, 0, 7, 7, $transparent);
     imagefilledrectangle($image, 8, 0, 15, 7, $middle);
     imagefilledrectangle($image, 16, 0, 23, 7, $opaque);
-    return EncodedOutput::capture(static fn(): bool => imagepng($image));
+    return ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
 }
 
 function converterPixelAlpha(GdImage $image, int $x): int

@@ -28,8 +28,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Componenta\\Image\\Converter\\Tests\\": "tests/",
-            "Componenta\\Image\\Converter\\Internal\\": "tests/Support/Internal/"
+            "Componenta\\Image\\Converter\\Tests\\": "tests/"
         }
     },
     "scripts": {

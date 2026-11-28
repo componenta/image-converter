@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Exception\ConversionException;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 test('shared PNG framing failures preserve the convert exception and stream position', function (bool $useStream): void {
     $image = imagecreatetruecolor(12, 8);
-    $png = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $png = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
 
     // A misplaced frame-control chunk must not silently turn animation into a still.
     $payload = pack('N5n2C2', 0, 12, 8, 0, 0, 1, 10, 0, 0);

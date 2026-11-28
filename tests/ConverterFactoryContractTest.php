@@ -15,7 +15,7 @@ use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\ConfigProvider;
 use Componenta\Image\Converter\Exception\ConversionException;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use Componenta\Config\ConfigKey;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\StreamInterface;
@@ -38,7 +38,7 @@ test('each codec factory registers correctly and validates configured limits', f
     expect($instance)->toBeInstanceOf($codec);
     if ($instance->supports($mime)) {
         $image = imagecreatetruecolor(3, 2);
-        $source = EncodedOutput::capture(static fn(): bool => $mime === 'image/jpeg' ? imagejpeg($image) : imagepng($image));
+        $source = ImageFixtureEncoder::capture(static fn(): bool => $mime === 'image/jpeg' ? imagejpeg($image) : imagepng($image));
         expect(fn() => $instance->convert($source))->toThrow(ConversionException::class, 'output byte limit');
     }
     $invalid = $this->createMock(ContainerInterface::class);

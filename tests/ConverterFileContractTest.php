@@ -12,7 +12,7 @@ use Componenta\Image\Converter\Exception\ConversionInvalidFileException;
 use Componenta\Image\Converter\Exception\ConversionFileReadException;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\ConvertedImage;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\ImageConversionOptions;
@@ -55,7 +55,7 @@ function expectConverterDomainFailure(callable $operation, ?string $message = nu
 test('file conversion uses the same format detection, options and bytes as ordinary conversion', function (): void {
     $image = imagecreatetruecolor(17, 13);
     imagefilledrectangle($image, 0, 0, 7, 12, imagecolorallocate($image, 80, 120, 200));
-    $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $path = converterFileFixture($source);
     try {
         $limits = new ImageConversionLimits(maxInputBytes: strlen($source));
@@ -192,7 +192,7 @@ test('file conversion accepts a symlink to a regular image and leaves the source
         $this->markTestSkipped('Symlinks are unavailable.');
     }
     $image = imagecreatetruecolor(3, 2);
-    $bytes = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $bytes = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $path = converterFileFixture($bytes);
     $link = $path . '.link';
     try {
@@ -212,7 +212,7 @@ test('file conversion accepts a symlink to a regular image and leaves the source
 
 test('file conversion enforces codec geometry and output limits', function (): void {
     $image = imagecreatetruecolor(3, 2);
-    $path = converterFileFixture(EncodedOutput::capture(static fn(): bool => imagepng($image)));
+    $path = converterFileFixture(ImageFixtureEncoder::capture(static fn(): bool => imagepng($image)));
     try {
         foreach ([new ImageConversionLimits(maxPixels: 5), new ImageConversionLimits(maxOutputBytes: 1)] as $limits) {
             $service = new ImageConverter([new GdJpegConverter(limits: $limits)], new FinfoDetector(), $limits);

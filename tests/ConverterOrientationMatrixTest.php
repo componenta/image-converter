@@ -6,7 +6,7 @@ use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\Exception\ConversionException;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
 function converterOrientationFixture(int $orientation, bool $littleEndian): string
 {
@@ -17,7 +17,7 @@ function converterOrientationFixture(int $orientation, bool $littleEndian): stri
         $y = intdiv($index, 2) * 12;
         imagefilledrectangle($image, $x, $y, $x + 19, $y + 11, imagecolorallocate($image, $r, $g, $b));
     }
-    $jpeg = EncodedOutput::capture(static fn(): bool => imagejpeg($image, null, 100));
+    $jpeg = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image, null, 100));
     $exif = $littleEndian
         ? "Exif\0\0II" . pack('vVvvvVv', 42, 8, 1, 0x112, 3, 1, $orientation) . "\0\0" . pack('V', 0)
         : "Exif\0\0MM" . pack('nNnnnNn', 42, 8, 1, 0x112, 3, 1, $orientation) . "\0\0" . pack('N', 0);

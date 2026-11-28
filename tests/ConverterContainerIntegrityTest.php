@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
 function converterContainerFixture(string $format, bool $progressive = false): string
 {
@@ -16,7 +16,7 @@ function converterContainerFixture(string $format, bool $progressive = false): s
         imageinterlace($image, true);
     }
 
-    return EncodedOutput::capture(static fn(): bool => match ($format) {
+    return ImageFixtureEncoder::capture(static fn(): bool => match ($format) {
         'jpeg' => imagejpeg($image, null, 90),
         'png' => imagepng($image, null, 6),
     });

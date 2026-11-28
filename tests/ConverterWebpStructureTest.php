@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Codec\GdPngConverter;
-use Componenta\Image\Converter\Internal\EncodedOutput;
-use Componenta\Image\Converter\Internal\WebpStructure;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 function webpFramingFixture(): string
@@ -13,7 +12,7 @@ function webpFramingFixture(): string
     $image = imagecreatetruecolor(32, 24);
     imagefilledrectangle($image, 0, 0, 15, 23, imagecolorallocate($image, 30, 60, 220));
 
-    return EncodedOutput::capture(static fn(): bool => imagewebp($image, null, 80));
+    return ImageFixtureEncoder::capture(static fn(): bool => imagewebp($image, null, 80));
 }
 
 function webpFramingAppend(string $raw, string $tail): string
@@ -97,7 +96,7 @@ function webpStructureExtendedHeader(): string
     return webpStructureChunk('VP8X', "\0\0\0\0\x1f\0\0\x17\0\0");
 }
 
-test('WebP still-image structure rejects ambiguous reconstruction chunks', function (string $kind, string $message): void {
+test('WebP still-image structure rejects ambiguous reconstruction chunks', function (string $kind): void {
     $codec = new GdPngConverter();
     if (!$codec->supports('image/webp')) {
         $this->markTestSkipped('WebP decoding unavailable.');
@@ -113,15 +112,14 @@ test('WebP still-image structure rejects ambiguous reconstruction chunks', funct
         'missing image' => $header,
     });
 
-    expect(fn() => WebpStructure::assertStatic($source))->toThrow(ConversionException::class, $message);
     expect(fn() => $codec->convert($source))->toThrow(ConversionException::class);
 })->with([
-    ['duplicate bitstream', 'Multiple WebP image bitstreams'],
-    ['duplicate extended header', 'Invalid or duplicate WebP extended header'],
-    ['late extended header', 'Invalid or duplicate WebP extended header'],
-    ['short extended header', 'Invalid or duplicate WebP extended header'],
-    ['unflagged frame', 'Animated WebP'],
-    ['missing image', 'Missing WebP image bitstream'],
+    'duplicate bitstream',
+    'duplicate extended header',
+    'late extended header',
+    'short extended header',
+    'unflagged frame',
+    'missing image',
 ]);
 
 test('WebP still-image guard ignores unflagged animation control and permits valid lossless bitstreams', function (): void {
@@ -133,12 +131,12 @@ test('WebP still-image guard ignores unflagged animation control and permits val
     $bitstream = webpStructureBitstream($raw);
     // Section 2.7.1.1: ANIM alone is ignored when the animation flag is clear.
     $source = webpStructureContainer(webpStructureExtendedHeader() . webpStructureChunk('ANIM', str_repeat("\0", 6)) . $bitstream);
-    WebpStructure::assertStatic($source);
+
     expect(imagecreatefromstring($codec->convert($source)->content))->toBeInstanceOf(GdImage::class);
 
     $image = imagecreatetruecolor(32, 24);
-    $lossless = EncodedOutput::capture(static fn(): bool => imagewebp($image, null, IMG_WEBP_LOSSLESS));
-    WebpStructure::assertStatic($lossless);
+    $lossless = ImageFixtureEncoder::capture(static fn(): bool => imagewebp($image, null, IMG_WEBP_LOSSLESS));
+
     expect(imagecreatefromstring($codec->convert($lossless)->content))->toBeInstanceOf(GdImage::class);
 });
 

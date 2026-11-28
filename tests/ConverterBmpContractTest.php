@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 /** Build a real Windows BITMAPINFOHEADER / BI_RGB image, with odd-width padding. */
@@ -69,7 +69,7 @@ test('indexed BMP retains an indexed PNG and exact colors', function (bool $comp
     imagefilledrectangle($image, 0, 0, 16, 8, $red);
     imagefilledrectangle($image, 1, 1, 12, 5, $blue);
     imagefilledrectangle($image, 7, 3, 15, 7, $green);
-    $source = EncodedOutput::capture(static fn(): bool => imagebmp($image, null, $compressed));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagebmp($image, null, $compressed));
     $native = imagecreatefromstring($source);
     expect($native)->toBeInstanceOf(GdImage::class);
     $result = (new GdPngConverter())->convert($source);
