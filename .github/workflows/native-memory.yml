@@ -41,7 +41,7 @@ jobs:
           composer config repositories.file-reader vcs https://github.com/componenta/file-reader
           composer config repositories.stream-reader vcs https://github.com/componenta/stream-reader
           composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/image-processing:dev-main#0fd806b7db1be45ec4737007a54f9cc76030672b' 'componenta/file-reader:dev-main#0d1f6f2144717777f4af181ed81e758fc0acf3ff' 'componenta/stream-reader:dev-main#a1ec0bc9cba4afdee9ad0592f5e663b399846736' 'componenta/mimetype-detector:dev-main#c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be'
+          composer require --no-interaction --no-update 'componenta/image-processing:dev-main#dc1f4f923238f3cc4c076fd558c009310c30b0b9' 'componenta/file-reader:dev-main#0d1f6f2144717777f4af181ed81e758fc0acf3ff' 'componenta/stream-reader:dev-main#a1ec0bc9cba4afdee9ad0592f5e663b399846736' 'componenta/mimetype-detector:dev-main#c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be'
       - run: composer install --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.benchmark-baseline --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.regression-baseline --no-interaction --prefer-dist --no-dev
