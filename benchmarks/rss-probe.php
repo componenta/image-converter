@@ -85,7 +85,7 @@ $source = file_get_contents($path);
 if ($source === false) {
     throw new RuntimeException('Unable to read fixture.');
 }
-$service = new $serviceClass(new FinfoDetector(), [
+$service = new $serviceClass(detector: new FinfoDetector(), converters: [
     new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
 ]);
 $started = hrtime(true);

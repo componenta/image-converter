@@ -60,7 +60,7 @@ test('format checks use normalized MIME types without detection or processing', 
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = new ConverterCapabilityCodec();
-    $service = new ImageConverter($detector, [$codec]);
+    $service = new ImageConverter([$codec], $detector);
 
     expect($service->canConvertFormat('image/png', 'jpeg'))->toBeTrue();
     expect($service->canConvertFormat(" \t" . strtoupper('image/png') . "\t ", 'jpeg'))->toBeTrue();
@@ -73,7 +73,7 @@ test('format checks reject non-image, malformed and parameterized source MIME ty
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = new ConverterCapabilityCodec();
-    $service = new ImageConverter($detector, [$codec]);
+    $service = new ImageConverter([$codec], $detector);
 
     expect($service->canConvertFormat($mime, 'jpeg'))->toBeFalse();
     expect($codec->checked)->toBe([]);
@@ -86,12 +86,12 @@ test('format checks reject non-image, malformed and parameterized source MIME ty
 test('capability checks reflect codec registration and availability', function (): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
-    $service = new ImageConverter($detector);
+    $service = new ImageConverter(detector: $detector);
     expect($service->canConvertFormat('image/png', 'jpeg'))->toBeFalse();
     $service->addConverter(new ConverterCapabilityCodec());
     expect($service->canConvertFormat('image/png', 'jpeg'))->toBeTrue();
 
-    $unavailable = new ImageConverter($detector, [new ConverterCapabilityCodec(false)]);
+    $unavailable = new ImageConverter([new ConverterCapabilityCodec(false)], $detector);
     expect($unavailable->canConvertFormat('image/png', 'jpeg'))->toBeFalse();
 });
 
@@ -102,7 +102,7 @@ test('file, byte and seekable stream checks agree and use the exact bounded byte
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->exactly(3))->method('detectMimeType')->with($bytes)->willReturn(new MimeType('image/png'));
         $codec = new ConverterCapabilityCodec();
-        $service = new ImageConverter($detector, [$codec], new ImageConversionLimits(maxInputBytes: strlen($bytes)));
+        $service = new ImageConverter([$codec], $detector, new ImageConversionLimits(maxInputBytes: strlen($bytes)));
         $stream = Utils::streamFor($bytes);
         $stream->seek(3);
         $oneShot = new NoSeekStream(Utils::streamFor($bytes));
@@ -135,7 +135,7 @@ test('file checks return false for invalid paths and input byte limits without d
         };
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter($detector, [new ConverterCapabilityCodec()], new ImageConversionLimits(maxInputBytes: 7));
+        $service = new ImageConverter([new ConverterCapabilityCodec()], $detector, new ImageConversionLimits(maxInputBytes: 7));
 
         expect($service->canConvertFile($path, 'jpeg'))->toBeFalse();
     } finally {
@@ -156,7 +156,7 @@ test('file and byte probes agree on detection failure and unsupported detected f
             },
         );
         $codec = new ConverterCapabilityCodec();
-        $service = new ImageConverter($detector, [$codec]);
+        $service = new ImageConverter([$codec], $detector);
         expect($service->canConvert($bytes, 'jpeg'))->toBeFalse();
         expect($service->canConvertFile($path, 'jpeg'))->toBeFalse();
         expect($codec->checked)->toBe($detected === 'image/gif' ? ['image/gif', 'image/gif'] : []);
@@ -169,7 +169,7 @@ test('actual operations reject non-image MIME types before invoking even permiss
     $detector = $this->createStub(MimeTypeDetectorInterface::class);
     $detector->method('detectMimeType')->willReturn(new MimeType('text/plain'));
     $codec = new ConverterCapabilityCodec();
-    $service = new ImageConverter($detector, [$codec]);
+    $service = new ImageConverter([$codec], $detector);
 
     try {
         $service->convert('source', 'jpeg');
@@ -194,7 +194,7 @@ test('file probes use real MIME detection and built-in codec availability regard
     $path = converterCapabilityFixture($source);
     try {
         $codec = new GdJpegConverter();
-        $service = new ImageConverter(new FinfoDetector(), [$codec]);
+        $service = new ImageConverter([$codec], new FinfoDetector());
         $expected = $codec->supports('image/png');
         expect($service->canConvertFormat('image/png', 'jpeg'))->toBe($expected);
         expect($service->canConvertFile($path, 'jpeg'))->toBe($expected);
@@ -209,7 +209,7 @@ test('converter format checks preserve all target aliases and reject unknown tar
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = new ConverterCapabilityCodec();
-    $service = new ImageConverter($detector, [$codec]);
+    $service = new ImageConverter([$codec], $detector);
 
     foreach (['jpeg', 'jpg', '.jpg', 'image/jpeg', 'image/pjpeg', 'custom-jpeg', ' IMAGE/JPEG '] as $target) {
         expect($service->canConvertFormat('image/png', $target))->toBeTrue();

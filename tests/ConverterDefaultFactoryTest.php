@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+use Componenta\Detector\MimeType;
+use Componenta\Detector\MimeTypeDetectorInterface;
+use Componenta\Image\Converter\Codec\GdWebPConverter;
+use Componenta\Image\Converter\Codec\GdJpegConverter;
+use Componenta\Image\Converter\Codec\GdPngConverter;
+use Componenta\Image\Converter\Codec\GdAvifConverter;
+use Componenta\Image\Converter\Exception\ConversionException;
+use Componenta\Image\Converter\Factory\ImageConverterFactory;
+use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Converter\ImageConverter;
+use Componenta\Image\Converter\ImageConverterInterface;
+use Componenta\Image\Converter\ImageConversionOptions;
+use Componenta\Image\Converter\ConvertedImage;
+use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
+use Psr\Http\Message\StreamInterface;
+use Psr\Container\ContainerInterface;
+
+test('empty construction uses no registered codecs and positional codecs use the default detector', function (): void {
+    $image = imagecreatetruecolor(8, 8);
+    $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $empty = new ImageConverter();
+    expect($empty->canConvert($source, 'jpeg'))->toBeFalse();
+    $service = new ImageConverter([new GdJpegConverter()]);
+    expect($service->canConvert($source, 'jpeg'))->toBe((new GdJpegConverter())->supports('image/png'));
+    if ((new GdJpegConverter())->supports('image/png')) {
+        expect($service->convert($source, 'jpeg')->mimeType)->toBe('image/jpeg');
+    }
+});
+
+test('default factory registers exactly the available built-in codecs and matches container defaults', function (): void {
+    $service = ImageConverter::createDefault();
+    $container = $this->createStub(ContainerInterface::class);
+    $container->method('has')->willReturn(false);
+    $fromContainer = (new ImageConverterFactory())($container);
+    $codecs = [
+        'image/webp' => new GdWebPConverter(),
+        'image/jpeg' => new GdJpegConverter(),
+        'image/png' => new GdPngConverter(),
+        'image/avif' => new GdAvifConverter(),
+    ];
+    $available = [];
+    foreach ($codecs as $target => $codec) {
+        foreach (['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/bmp'] as $source) {
+            $expected = $codec->supports($source);
+            expect($service->canConvertFormat($source, $target))->toBe($expected);
+            expect($fromContainer->canConvertFormat($source, $target))->toBe($expected);
+            if ($expected && !in_array($target, $available, true)) {
+                $available[] = $target;
+            }
+        }
+    }
+    expect($service->targetMimeTypes)->toBe($available);
+    expect($fromContainer->targetMimeTypes)->toBe($available);
+});
+
+test('static factory forwards the supplied detector and shared limits', function (): void {
+    $image = imagecreatetruecolor(3, 2);
+    $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->exactly(2))->method('detectMimeType')->with($source)->willReturn(new MimeType('image/png'));
+    $limits = new ImageConversionLimits(maxPixels: 5);
+    $service = ImageConverter::createDefault(detector: $detector, limits: $limits);
+    expect($service->canConvert($source, 'jpeg'))->toBeTrue();
+    expect(fn() => $service->convert($source, 'jpeg'))->toThrow(ConversionException::class, 'dimensions exceed');
+});
+
+test('positional constructor accepts codecs then detector and limits', function (): void {
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->once())->method('detectMimeType')->with('bytes')->willReturn(new MimeType('image/png'));
+    $service = new ImageConverter([new GdJpegConverter()], $detector, new ImageConversionLimits(maxInputBytes: 5));
+    expect($service->canConvert('bytes', 'jpeg'))->toBe((new GdJpegConverter())->supports('image/png'));
+    expect($service->canConvert('longer', 'jpeg'))->toBeFalse();
+});
+
+test('container factory preserves a custom replacement even when it supports a different source format', function (): void {
+    $replacement = new class implements ImageConverterInterface, ImageConversionTargetProviderInterface {
+        public string $targetMimeType { get => 'image/jpeg'; }
+        public array $targetAliases { get => ['custom-jpeg']; }
+
+        public function supports(string $mimeType): bool
+        {
+            return $mimeType === 'image/gif';
+        }
+
+        public function convert(string|StreamInterface $source, ?ImageConversionOptions $options = null): ConvertedImage
+        {
+            return new ConvertedImage('custom', 'image/jpeg', 'jpg');
+        }
+    };
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('has')->willReturnCallback(static fn(string $id): bool => $id === GdJpegConverter::class);
+    $container->expects($this->once())->method('get')->with(GdJpegConverter::class)->willReturn($replacement);
+    $service = (new ImageConverterFactory())($container);
+
+    expect($service->canConvertFormat('image/gif', 'jpeg'))->toBeTrue();
+    expect($service->canConvertFormat('image/gif', 'custom-jpeg'))->toBeTrue();
+});
+
+test('default composition omits an unavailable native encoder', function (): void {
+    if (!function_exists('exec')) {
+        $this->markTestSkipped('Process execution is unavailable.');
+    }
+    $autoload = dirname(__DIR__) . '/vendor/autoload.php';
+    $script = 'require ' . var_export($autoload, true) . '; '
+        . 'if (function_exists("imageavif")) { exit(3); } '
+        . '$service = \\Componenta\Image\Converter\ImageConverter::createDefault(); '
+        . 'if ($service->canConvertFormat("image/png", "avif")) { exit(4); } '
+        . 'if (in_array("image/avif", $service->targetMimeTypes, true)) { exit(5); } '
+        . 'echo "ok";';
+    $output = [];
+    $status = 0;
+    exec(escapeshellarg(PHP_BINARY) . ' -d disable_functions=imageavif -r ' . escapeshellarg($script), $output, $status);
+    expect($status)->toBe(0);
+    expect(implode("\n", $output))->toBe('ok');
+});

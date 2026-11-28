@@ -11,8 +11,10 @@ use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Detector\DetectorException;
+use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Detector\MimeType;
+use Componenta\Image\Converter\Internal\DefaultCodecs;
 use Componenta\Image\Converter\Internal\FileReader;
 use Componenta\Image\Converter\Internal\SourceReader;
 use Psr\Http\Message\StreamInterface;
@@ -45,13 +47,24 @@ final class ImageConverter
      * @throws ConversionConfigurationException
      */
     public function __construct(
-        private readonly MimeTypeDetectorInterface $detector,
         iterable $converters = [],
+        private readonly MimeTypeDetectorInterface $detector = new FinfoDetector(),
         private readonly ImageConversionLimits $limits = new ImageConversionLimits(),
     ) {
         foreach ($converters as $converter) {
             $this->addConverter($converter);
         }
+    }
+
+    /**
+     * Create an instance with all available built-in converters.
+     * @throws ConversionConfigurationException
+     */
+    public static function createDefault(
+        MimeTypeDetectorInterface $detector = new FinfoDetector(),
+        ImageConversionLimits $limits = new ImageConversionLimits(),
+    ): self {
+        return new self(DefaultCodecs::create($limits), $detector, $limits);
     }
 
     /** @throws ConversionConfigurationException */

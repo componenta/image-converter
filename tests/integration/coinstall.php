@@ -72,6 +72,15 @@ $compressor = (new ImageCompressorFactory())($container);
 
 // Confirm that the public discovery contract reflects the actual factory registry.
 $expectedTargets = ['image/webp', 'image/jpeg', 'image/png', 'image/avif'];
+$defaultConverter = ImageConverter::createDefault();
+$defaultCompressor = ImageCompressor::createDefault();
+if ($defaultConverter->targetMimeTypes !== $converter->targetMimeTypes
+    || !$defaultConverter->canConvertFormat('image/png', 'webp')
+    || !$defaultCompressor->canCompressFormat('image/png')) {
+    throw new RuntimeException('Default service factories disagree with container defaults.');
+}
+echo "Default factories and container composition passed.", PHP_EOL;
+
 if ($converter->targetMimeTypes !== $expectedTargets) {
     throw new RuntimeException('Unexpected registered target MIME types.');
 }

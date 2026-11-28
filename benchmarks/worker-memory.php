@@ -35,9 +35,9 @@ $fixtures = [
     'webp' => EncodedOutput::capture(static fn(): bool => imagewebp($image, null, 90)),
 ];
 unset($image);
-$service = new ImageConverter(new FinfoDetector(), [
+$service = new ImageConverter([
     new GdJpegConverter(), new GdPngConverter(), new GdWebPConverter(), new GdAvifConverter(),
-]);
+], new FinfoDetector());
 $cases = [['jpeg', 'png'], ['png', 'jpeg'], ['png', 'webp']];
 $options = [
     'jpeg' => new ImageConversionOptions(quality: 80),

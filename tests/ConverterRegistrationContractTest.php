@@ -43,7 +43,7 @@ function registrationService(iterable $codecs = []): ImageConverter
         }
     };
 
-    return new ImageConverter($detector, $codecs);
+    return new ImageConverter($codecs, $detector);
 }
 
 test('canonical MIME, subtype and short aliases route to the same fixed codec', function (): void {
@@ -202,7 +202,7 @@ test('target discovery does not call the detector or test native codec availabil
             throw new LogicException('Conversion must not be attempted.');
         }
     };
-    $service = new ImageConverter($detector, [$codec]);
+    $service = new ImageConverter([$codec], $detector);
     expect($service->targetMimeTypes)->toBe(['image/x-unavailable']);
 });
 
@@ -210,10 +210,10 @@ test('target discovery does not call the detector or test native codec availabil
 test('malformed targets cannot normalize to a registered MIME type or alias', function (string $target): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
-    $service = new ImageConverter($detector, [
+    $service = new ImageConverter([
         new RegistrationCodec('image/x-special', ['special']),
         new GdJpegConverter(),
-    ]);
+    ], $detector);
     expect($service->canConvert('source', $target))->toBeFalse();
     expect(fn() => $service->convert('source', $target))->toThrow(ConversionException::class);
 })->with([

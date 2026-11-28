@@ -19,20 +19,10 @@ composer require componenta/image-converter
 ## Быстрый старт
 
 ```php
-use Componenta\Detector\FinfoDetector;
-use Componenta\Image\Converter\Codec\GdAvifConverter;
-use Componenta\Image\Converter\Codec\GdJpegConverter;
-use Componenta\Image\Converter\Codec\GdPngConverter;
-use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
 
-$converter = new ImageConverter(new FinfoDetector(), [
-    new GdJpegConverter(),
-    new GdPngConverter(),
-    new GdWebPConverter(),
-    new GdAvifConverter(),
-]);
+$converter = ImageConverter::createDefault();
 
 $image = $converter->convertFile(
     'photo.png',
@@ -64,15 +54,30 @@ file_put_contents('photo.webp', $image->content);
 
 #### `__construct()`
 
-`__construct(MimeTypeDetectorInterface $detector, iterable $converters = [], ImageConversionLimits $limits = new ImageConversionLimits())`
+`__construct(iterable $converters = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits())`
 
 Создаёт сервис с указанными обработчиками.
 
 | Аргумент | Описание |
 | --- | --- |
-| `$detector` | Определяет MIME-тип исходного изображения. |
 | `$converters` | Набор обработчиков, реализующих оба контракта конвертера. По умолчанию пустой. |
+| `$detector` | Определяет MIME-тип исходного изображения. По умолчанию `FinfoDetector`. |
 | `$limits` | Ограничения входного и выходного размера; по умолчанию стандартные. |
+
+**Исключения:** `ConversionConfigurationException`.
+
+#### `createDefault()`
+
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits()): self`
+
+Статическая фабрика создаёт экземпляр со всеми встроенными обработчиками, доступными в установленной сборке GD. Обычный конструктор по умолчанию создаёт пустой реестр.
+
+| Аргумент | Описание |
+| --- | --- |
+| `$detector` | Детектор MIME-типа; по умолчанию `FinfoDetector`. |
+| `$limits` | Ограничения для оркестратора и всех созданных обработчиков. |
+
+**Возвращает:** `ImageConverter`.
 
 **Исключения:** `ConversionConfigurationException`.
 
@@ -290,9 +295,12 @@ $image = $codec->convert($source);
 При ручной настройке передавайте один объект ограничений оркестратору и обработчикам:
 
 ```php
+use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Converter\ImageConverter;
+use Componenta\Image\Converter\Codec\GdWebPConverter;
+
 $limits = new ImageConversionLimits(maxInputBytes: 8 * 1024 * 1024);
 $converter = new ImageConverter(
-    new FinfoDetector(),
     [new GdWebPConverter(limits: $limits)],
     limits: $limits,
 );
@@ -353,7 +361,7 @@ try {
 
 ## Интеграция с контейнером зависимостей
 
-Поставщик конфигурации `Componenta\Image\Converter\ConfigProvider` регистрирует `ImageConverter` и четыре встроенных обработчика. После загрузки конфигурации получите сервис из контейнера PSR-11:
+Поставщик конфигурации `Componenta\Image\Converter\ConfigProvider` регистрирует `ImageConverter` и четыре встроенных обработчика. Оркестратор использует доступные встроенные обработчики и сохраняет пользовательские замены. После загрузки конфигурации получите сервис из контейнера PSR-11:
 
 ```php
 $converter = $container->get(ImageConverter::class);

@@ -73,7 +73,7 @@ final class ImageConverterBench
         } finally {
             ob_end_clean();
         }
-        $this->service = new $serviceClass(new FinfoDetector(), [
+        $this->service = new $serviceClass(detector: new FinfoDetector(), converters: [
             new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
         ]);
     }

@@ -35,7 +35,7 @@ final class ImageConverterTest extends TestCase
 
     public function testCanAddConverterWithDeclaredTarget(): void
     {
-        $converter = new ImageConverter(new FixedMimeTypeDetector('image/png'));
+        $converter = new ImageConverter(detector: new FixedMimeTypeDetector('image/png'));
         $converter->addConverter(new DeclaredCustomConverter());
 
         $image = $converter->convert('source-bytes', 'custom');
@@ -77,7 +77,7 @@ final class ImageConverterTest extends TestCase
 
     public function testThrowsWhenNoConverterIsRegisteredForTargetType(): void
     {
-        $converter = new ImageConverter(new FixedMimeTypeDetector('image/png'));
+        $converter = new ImageConverter(detector: new FixedMimeTypeDetector('image/png'));
 
         $this->expectException(ConversionException::class);
         $this->expectExceptionMessage('No image converter is registered for target type "webp".');
@@ -115,7 +115,7 @@ final class ImageConverterTest extends TestCase
 
     public function testRejectsConverterWithoutTargetProvider(): void
     {
-        $converter = new ImageConverter(new FixedMimeTypeDetector('image/png'));
+        $converter = new ImageConverter(detector: new FixedMimeTypeDetector('image/png'));
 
         $this->expectException(\TypeError::class);
 

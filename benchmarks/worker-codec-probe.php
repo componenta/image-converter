@@ -47,9 +47,9 @@ imagefilledrectangle($image, 0, 0, 255, 383, imagecolorallocate($image, 200, 30,
 imagefilledrectangle($image, 256, 0, 511, 383, imagecolorallocate($image, 30, 80, 220));
 $raw = probeEncode($image, $from);
 $detector = new FinfoDetector();
-$service = new ImageConverter($detector, [
+$service = new ImageConverter([
     new GdJpegConverter(), new GdPngConverter(), new GdWebPConverter(), new GdAvifConverter(),
-]);
+], $detector);
 $options = match ($to) {
     'png' => new ImageConversionOptions(compressionLevel: 6),
     'avif' => new ImageConversionOptions(quality: 80, avifSpeed: 8),

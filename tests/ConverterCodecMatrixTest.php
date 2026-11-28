@@ -59,7 +59,7 @@ test('advertised format pairs handle both endpoints of their encoding options', 
         default => new ImageConversionOptions(quality: $maximum ? 100 : 0),
     };
     $direct = $codec->convert($source, $options);
-    $service = new ImageConverter(new FinfoDetector(), [$codec]);
+    $service = new ImageConverter([$codec], new FinfoDetector());
     $stream = Utils::streamFor($source);
     $stream->seek(7);
     expect($service->canConvert($stream, $targetFormat))->toBeTrue();

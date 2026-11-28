@@ -19,20 +19,10 @@ Namespace: `Componenta\Image\Converter`.
 ## Quick start
 
 ```php
-use Componenta\Detector\FinfoDetector;
-use Componenta\Image\Converter\Codec\GdAvifConverter;
-use Componenta\Image\Converter\Codec\GdJpegConverter;
-use Componenta\Image\Converter\Codec\GdPngConverter;
-use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
 
-$converter = new ImageConverter(new FinfoDetector(), [
-    new GdJpegConverter(),
-    new GdPngConverter(),
-    new GdWebPConverter(),
-    new GdAvifConverter(),
-]);
+$converter = ImageConverter::createDefault();
 
 $image = $converter->convertFile(
     'photo.png',
@@ -64,15 +54,30 @@ Selects the registered converter for the target format.
 
 #### `__construct()`
 
-`__construct(MimeTypeDetectorInterface $detector, iterable $converters = [], ImageConversionLimits $limits = new ImageConversionLimits())`
+`__construct(iterable $converters = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits())`
 
 Creates the service with the supplied codecs.
 
 | Argument | Description |
 | --- | --- |
-| `$detector` | Detects the source image MIME type. |
 | `$converters` | Codecs implementing both converter contracts. Empty by default. |
+| `$detector` | Detects the source image MIME type. Defaults to `FinfoDetector`. |
 | `$limits` | Input and output byte limits; defaults to the standard limits. |
+
+**Exceptions:** `ConversionConfigurationException`.
+
+#### `createDefault()`
+
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits()): self`
+
+Static factory creates an instance with all built-in codecs available in the installed GD build. The ordinary constructor defaults to an empty registry.
+
+| Argument | Description |
+| --- | --- |
+| `$detector` | MIME detector; defaults to `FinfoDetector`. |
+| `$limits` | Limits shared by the orchestrator and all created codecs. |
+
+**Returns:** `ImageConverter`.
 
 **Exceptions:** `ConversionConfigurationException`.
 
@@ -290,9 +295,12 @@ Immutable resource limits. All values must be positive.
 When configuring manually, pass the same limits to the orchestrator and codecs:
 
 ```php
+use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Converter\ImageConverter;
+use Componenta\Image\Converter\Codec\GdWebPConverter;
+
 $limits = new ImageConversionLimits(maxInputBytes: 8 * 1024 * 1024);
 $converter = new ImageConverter(
-    new FinfoDetector(),
     [new GdWebPConverter(limits: $limits)],
     limits: $limits,
 );
@@ -353,7 +361,7 @@ For long-lived workers, use a GD build with the [AVIF encoding memory leak fix](
 
 ## Container integration
 
-The `Componenta\Image\Converter\ConfigProvider` config provider registers `ImageConverter` and the four built-in codecs. After loading the configuration, resolve the service from a PSR-11 container:
+The `Componenta\Image\Converter\ConfigProvider` config provider registers `ImageConverter` and the four built-in codecs. The orchestrator uses available built-in codecs and preserves custom replacements. After loading the configuration, resolve the service from a PSR-11 container:
 
 ```php
 $converter = $container->get(ImageConverter::class);

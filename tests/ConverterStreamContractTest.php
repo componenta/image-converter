@@ -86,7 +86,7 @@ final class ConverterStreamContractTest extends TestCase
                 return new ConvertedImage('result', 'image/webp', 'webp');
             }
         };
-        $service = new ImageConverter($detector, limits: $limits);
+        $service = new ImageConverter(detector: $detector, limits: $limits);
         $service->addConverter($handler);
 
         return $service;

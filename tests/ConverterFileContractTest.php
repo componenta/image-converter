@@ -59,7 +59,7 @@ test('file conversion uses the same format detection, options and bytes as ordin
     $path = converterFileFixture($source);
     try {
         $limits = new ImageConversionLimits(maxInputBytes: strlen($source));
-        $service = new ImageConverter(new FinfoDetector(), [new GdJpegConverter(limits: $limits)], $limits);
+        $service = new ImageConverter([new GdJpegConverter(limits: $limits)], new FinfoDetector(), $limits);
         $options = new ImageConversionOptions(quality: 92);
         $expected = $service->convert($source, 'image/jpeg', $options);
         $actual = $service->convertFile($path, '.jpg', $options);
@@ -99,7 +99,7 @@ test('file conversion passes one exact bounded byte snapshot to detection and cu
                 return new ConvertedImage('result', 'image/webp', 'webp');
             }
         };
-        $service = new ImageConverter($detector, [$codec], new ImageConversionLimits(maxInputBytes: $size));
+        $service = new ImageConverter([$codec], $detector, new ImageConversionLimits(maxInputBytes: $size));
         expect($service->convertFile($path, 'webp', $options)->content)->toBe('result');
     } finally {
         unlink($path);
@@ -111,7 +111,7 @@ test('file input limits are enforced before detection', function (): void {
     try {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter($detector, [new GdJpegConverter()], new ImageConversionLimits(maxInputBytes: 65536));
+        $service = new ImageConverter([new GdJpegConverter()], $detector, new ImageConversionLimits(maxInputBytes: 65536));
         expectConverterDomainFailure(fn() => $service->convertFile($path, 'jpeg'), 'input byte limit');
         expect(filesize($path))->toBe(65537);
     } finally {
@@ -135,7 +135,7 @@ test('file conversion rejects wrappers, malformed paths and non-files before det
         };
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter($detector, [new GdJpegConverter()]);
+        $service = new ImageConverter([new GdJpegConverter()], $detector);
         $handler = static function (): never {
             throw new LogicException('File errors must not escape to the application error handler.');
         };
@@ -164,7 +164,7 @@ test('file conversion rejects wrappers, malformed paths and non-files before det
 test('unknown targets fail before opening a file', function (): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
-    $service = new ImageConverter($detector, [new GdJpegConverter()]);
+    $service = new ImageConverter([new GdJpegConverter()], $detector);
     expectConverterDomainFailure(fn() => $service->convertFile('', 'unregistered'), 'No image converter is registered');
 });
 
@@ -180,7 +180,7 @@ test('file conversion rejects a FIFO without blocking', function (): void {
     try {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter($detector, [new GdJpegConverter()]);
+        $service = new ImageConverter([new GdJpegConverter()], $detector);
         expect(fn() => $service->convertFile($path, 'jpeg'))->toThrow(ConversionInvalidFileException::class, 'regular file');
     } finally {
         unlink($path);
@@ -199,7 +199,7 @@ test('file conversion accepts a symlink to a regular image and leaves the source
         if (!symlink($path, $link)) {
             $this->markTestSkipped('Unable to create symbolic link.');
         }
-        $service = new ImageConverter(new FinfoDetector(), [new GdJpegConverter()]);
+        $service = new ImageConverter([new GdJpegConverter()], new FinfoDetector());
         expect($service->convertFile($link, 'jpeg')->content)->toBe($service->convert($bytes, 'jpeg')->content);
         expect(file_get_contents($path))->toBe($bytes);
     } finally {
@@ -215,7 +215,7 @@ test('file conversion enforces codec geometry and output limits', function (): v
     $path = converterFileFixture(EncodedOutput::capture(static fn(): bool => imagepng($image)));
     try {
         foreach ([new ImageConversionLimits(maxPixels: 5), new ImageConversionLimits(maxOutputBytes: 1)] as $limits) {
-            $service = new ImageConverter(new FinfoDetector(), [new GdJpegConverter(limits: $limits)], $limits);
+            $service = new ImageConverter([new GdJpegConverter(limits: $limits)], new FinfoDetector(), $limits);
             expectConverterDomainFailure(fn() => $service->convertFile($path, 'jpeg'));
         }
     } finally {
@@ -237,7 +237,7 @@ test('an unreadable regular file has a file-read exception rather than a convers
         }
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter($detector, [new GdJpegConverter()]);
+        $service = new ImageConverter([new GdJpegConverter()], $detector);
         try {
             $service->convertFile($path, 'jpeg');
             $this->fail('Expected a file read failure.');
