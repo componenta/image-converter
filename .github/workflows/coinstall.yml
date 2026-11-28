@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: 2b1d9923b4cc21ea271ae3e78432614925737bcd
+          ref: edb30111261c6811d94dbda70a6a38776c67dc18
           path: .integration-compressor
       - uses: actions/checkout@v7
         with:
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/gd-image-processor
-          ref: c612490a9f96f6acaadb91a108f4357f477b27db
+          ref: 2ac48c18aa1db164088569da4718f00996036868
           path: .integration-gd-image-processor
       - uses: shivammathur/setup-php@v2
         with:

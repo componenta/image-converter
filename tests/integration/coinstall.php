@@ -434,3 +434,26 @@ foreach ([108, 124] as $headerSize) {
     }
 }
 echo "Indexed Windows V4/V5 BMP conversion and subsequent compression passed.", PHP_EOL;
+
+
+// The AVIF decoder uses the first associated ispe; the clean-aperture
+// check must not be misled by a conflicting second spatial extent.
+$ambiguousAvif = base64_decode('AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAEpbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAFRAAAATwAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAACoaXBycAAAAIdpcGNvAAAAFGlzcGUAAAAAAAAAEAAAAAgAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBIAAAAAAAE2NvbHJuY2x4AAEADQAGgAAAAChjbGFwAAAACAAAAAEAAAAIAAAAAQAAAAAAAAABAAAAAAAAAAEAAAAUaXNwZQAAAAAAAAAIAAAACAAAABlpcG1hAAAAAAAAAAEAAQYBAoMEhQYAAABXbWRhdBIACgg4DL+wgIaDSDJBEAAAtvwyikVH7+0AB73AnNxypFImajXPS+umIIyk8TKWPYbPDkNJ04dHSgtoF34/iWgREYmq8uH/Zv/8rnpVgPg=', true);
+if ($ambiguousAvif === false) {
+    throw new RuntimeException('Invalid AVIF fixture.');
+}
+foreach ([
+    static fn() => $converter->convert($ambiguousAvif, 'png'),
+    static fn() => $compressor->compress($ambiguousAvif),
+] as $operation) {
+    try {
+        $operation();
+        throw new RuntimeException('Image facade accepted ambiguous AVIF geometry.');
+    } catch (ConversionExceptionInterface|CompressionExceptionInterface $error) {
+        if (!str_contains($error->getMessage(), 'Duplicate AVIF primary item spatial extent')
+            || !$error->getPrevious() instanceof \Componenta\Image\Processing\Exception\ImageProcessingExceptionInterface) {
+            throw $error;
+        }
+    }
+}
+echo "Ambiguous AVIF primary extent rejected through both image facades.", PHP_EOL;
