@@ -12,10 +12,13 @@ use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Image\Converter\Internal\GdProcessor;
+use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
 
 final class GdWebPConverter implements ImageConverterInterface, ImageConversionTargetProviderInterface
 {
+    private readonly GdProcessor $processor;
+
     /** @var list<string> */
     private const array SUPPORTED = ['image/jpeg', 'image/png', 'image/avif', 'image/bmp'];
 
@@ -23,10 +26,12 @@ final class GdWebPConverter implements ImageConverterInterface, ImageConversionT
     public function __construct(
         private readonly int $defaultQuality = 80,
         private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
+        ?ImageProcessorInterface $processor = null,
     ) {
         if ($defaultQuality < 0 || $defaultQuality > 100) {
             throw new ConversionConfigurationException(sprintf('Default quality must be between 0 and 100, %d given.', $defaultQuality));
         }
+        $this->processor = new GdProcessor($processor);
     }
 
     public string $targetMimeType {
@@ -48,7 +53,7 @@ final class GdWebPConverter implements ImageConverterInterface, ImageConversionT
             throw new ConversionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = GdProcessor::process($source, self::SUPPORTED, 'image/webp', $level, $this->limits);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/webp', $level, $this->limits);
 
         return new ConvertedImage($content, 'image/webp', 'webp');
     }
@@ -56,6 +61,6 @@ final class GdWebPConverter implements ImageConverterInterface, ImageConversionT
     #[\Override]
     public function supports(string $mimeType): bool
     {
-        return GdProcessor::supports($mimeType, self::SUPPORTED, 'image/webp');
+        return $this->processor->supports($mimeType, self::SUPPORTED, 'image/webp');
     }
 }

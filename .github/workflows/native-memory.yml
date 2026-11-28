@@ -38,6 +38,9 @@ jobs:
       - name: Select unpublished shared dependencies
         if: github.ref == 'refs/heads/refactor/image-processing-v2' || github.head_ref == 'refactor/image-processing-v2'
         run: bash tests/integration/prepare-dependencies.sh
+      - name: Include GD in production benchmark installation
+        run: |
+          php -r '$path = "composer.json"; $manifest = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR); if (isset($manifest["require-dev"]["componenta/gd-image-processor"])) { $manifest["require"]["componenta/gd-image-processor"] = $manifest["require-dev"]["componenta/gd-image-processor"]; unset($manifest["require-dev"]["componenta/gd-image-processor"]); ksort($manifest["require"]); file_put_contents($path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL); }'
       - run: composer install --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.benchmark-baseline --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.regression-baseline --no-interaction --prefer-dist --no-dev

@@ -7,16 +7,16 @@
 ## Установка
 
 ```sh
-composer require componenta/image-converter
+composer require componenta/image-converter componenta/gd-image-processor
 ```
 
-Требования: PHP 8.4 или новее в пределах ветки 8.x, расширения `gd` и `exif`. Зависимости: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) и MIME Type Detector 3.
+Требования: PHP 8.4 или новее в пределах ветки 8.x. Расширения `gd` и `exif` нужны только при установке реализации GD. Зависимости: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) и MIME Type Detector 3.
 
 Документация для версии 2.x. [Переход с предыдущей версии](UPGRADE.md).
 
 Пространство имён: `Componenta\Image\Converter`.
 
-Встроенные кодеки GD используют [componenta/gd-image-processor](https://github.com/componenta/gd-image-processor), который устанавливается как зависимость. Независимый контракт обработки предоставляет [componenta/image-processing](https://github.com/componenta/image-processing).
+Встроенные кодеки GD используют [componenta/gd-image-processor](https://github.com/componenta/gd-image-processor), который устанавливается явно для встроенных обработчиков. Для собственных обработчиков достаточно `componenta/image-converter`. Без реализации GD фабрика не регистрирует встроенные обработчики, а их прямой вызов завершается исключением преобразования. Независимый контракт обработки предоставляет [componenta/image-processing](https://github.com/componenta/image-processing).
 
 ## Быстрый старт
 
@@ -204,6 +204,7 @@ $image = $codec->convert($source);
 | `defaultQuality` | `int` | JPEG, WebP, AVIF: качество от 0 до 100. Значения по умолчанию указаны в таблице форматов. |
 | `defaultCompressionLevel` | `int` | PNG: уровень сжатия от 0 до 9, по умолчанию 6. |
 | `limits` | `ImageProcessingLimits` | Ограничения ресурсов; по умолчанию стандартные. |
+| `processor` | `?ImageProcessorInterface` | Процессор, совместимый с настройками кодирования GD; по умолчанию установленная реализация GD. |
 
 **Исключения:** `ConversionConfigurationException`.
 

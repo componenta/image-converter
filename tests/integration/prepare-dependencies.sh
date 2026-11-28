@@ -38,6 +38,9 @@ php -r '
         ];
     }
     $manifest["repositories"] = [...$repositories, ...($manifest["repositories"] ?? [])];
+    $manifest["require"]["componenta/gd-image-processor"] = "^1.0";
+    unset($manifest["require-dev"]["componenta/gd-image-processor"]);
+    ksort($manifest["require"]);
     $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
     if (file_put_contents($path, $json) !== strlen($json)) {
         throw new RuntimeException("Unable to prepare pinned dependencies.");

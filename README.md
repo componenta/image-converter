@@ -7,16 +7,16 @@ Convert still raster images to a selected format. For same-format recompression,
 ## Installation
 
 ```sh
-composer require componenta/image-converter
+composer require componenta/image-converter componenta/gd-image-processor
 ```
 
-Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and the required GD codecs. Dependencies: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) and MIME Type Detector 3.
+Requires PHP 8.4 or later within PHP 8.x. GD and EXIF are required only when the optional GD implementation is installed. Dependencies: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader), [Componenta Stream Reader 1](https://github.com/componenta/stream-reader) and MIME Type Detector 3.
 
 Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 
 Namespace: `Componenta\Image\Converter`.
 
-The built-in GD codecs use [componenta/gd-image-processor](https://github.com/componenta/gd-image-processor), installed transitively. The independent processing contract is provided by [componenta/image-processing](https://github.com/componenta/image-processing).
+The built-in GD codecs use [componenta/gd-image-processor](https://github.com/componenta/gd-image-processor), installed explicitly when using the built-in codecs. Install only `componenta/image-converter` for custom codecs without GD. Without the GD implementation, the default factory registers no built-in codecs and their direct operations fail with a conversion exception. The independent processing contract is provided by [componenta/image-processing](https://github.com/componenta/image-processing).
 
 ## Quick start
 
@@ -204,6 +204,7 @@ Built-in codec constructor arguments:
 | `defaultQuality` | `int` | JPEG, WebP, AVIF: quality from 0 to 100. Defaults are listed in the format table. |
 | `defaultCompressionLevel` | `int` | PNG: compression level from 0 to 9, default 6. |
 | `limits` | `ImageProcessingLimits` | Resource limits; defaults to the standard limits. |
+| `processor` | `?ImageProcessorInterface` | Optional processor compatible with GD encoding options; defaults to the installed GD implementation. |
 
 **Exceptions:** `ConversionConfigurationException`.
 
