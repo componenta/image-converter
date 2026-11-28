@@ -4,13 +4,14 @@
     "type": "library",
     "license": "MIT",
     "require": {
-        "php": "^8.4",
         "componenta/config": "^4.0",
         "componenta/file-reader": "^1.0",
+        "componenta/image-processing": "^1.0",
         "componenta/mimetype-detector": "^3.0",
         "componenta/stream-reader": "^1.0",
         "ext-exif": "*",
         "ext-gd": "*",
+        "php": "^8.4",
         "psr/container": "^2.0",
         "psr/http-message": "^2.0"
     },
@@ -27,7 +28,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Componenta\\Image\\Converter\\Tests\\": "tests/"
+            "Componenta\\Image\\Converter\\Tests\\": "tests/",
+            "Componenta\\Image\\Converter\\Internal\\": "tests/Support/Internal/"
         }
     },
     "scripts": {
