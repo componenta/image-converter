@@ -26,17 +26,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: 6d972d7e8568dd270b6c780f866ad53d02d10147
+          ref: d030f2c7e946d995590f198adbe8a462427a727e
           path: .integration-compressor
       - uses: actions/checkout@v7
         with:
           repository: componenta/mimetype-detector
-          ref: c35761afe086d6be06d9841ea7f23f8b2951b1f9
+          ref: 87cf417f356b5fd650c6897e49be241e086a4ee3
           path: .integration-detector
       - uses: actions/checkout@v7
         with:
           repository: componenta/file-reader
-          ref: 912dc0cac58611a3a99634bc86fe8463c538ea67
+          ref: d226a3d3196bca882c0e408f07bf3e916f05434b
           path: .integration-file-reader
       - uses: shivammathur/setup-php@v2
         with:

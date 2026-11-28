@@ -35,7 +35,7 @@ jobs:
         run: |
           composer config repositories.file-reader vcs https://github.com/componenta/file-reader
           composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#912dc0cac58611a3a99634bc86fe8463c538ea67' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#c35761afe086d6be06d9841ea7f23f8b2951b1f9'
+          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#d226a3d3196bca882c0e408f07bf3e916f05434b' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#87cf417f356b5fd650c6897e49be241e086a4ee3'
       - run: composer install --no-interaction --prefer-dist
       - run: composer install --working-dir=.benchmark-previous --no-interaction --prefer-dist
       - name: Interleaved before and after comparisons
