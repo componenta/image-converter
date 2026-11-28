@@ -86,3 +86,14 @@ test('malformed EXIF and invalid orientation remain rejected', function (string 
     }
     expect(fn() => (new GdPngConverter())->convert($source))->toThrow(ConversionException::class);
 })->with(['invalid orientation', 'invalid TIFF alignment']);
+
+test('shared duplicate EXIF rejection preserves the public codec exception contract', function (bool $asStream): void {
+    $source = converterOrientationFixture(1, true);
+    $second = converterOrientationFixture(6, false);
+    $length = unpack('nlength', $second, 4)['length'];
+    $source = substr_replace($source, substr($second, 2, $length + 2), 4 + unpack('nlength', $source, 4)['length'], 0);
+    $stream = \GuzzleHttp\Psr7\Utils::streamFor($source);
+    $stream->seek(7);
+    expect(fn() => (new GdPngConverter())->convert($asStream ? $stream : $source))->toThrow(ConversionException::class, 'Duplicate JPEG EXIF');
+    expect($stream->tell())->toBe(7);
+})->with([false, true]);
