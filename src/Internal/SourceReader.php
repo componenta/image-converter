@@ -13,6 +13,7 @@ use Componenta\Stdlib\Exception\StreamExceptionInterface as ReaderExceptionInter
 use Componenta\Stdlib\Exception\StreamPositionRestoreException as ReaderRestoreException;
 use Componenta\Stdlib\Exception\StreamSizeLimitException;
 use Componenta\Stdlib\StreamReader;
+use Componenta\Stdlib\StreamReadMode;
 use Psr\Http\Message\StreamInterface;
 
 /** @internal Translates shared stream acquisition failures to the image processing contract. */
@@ -22,7 +23,11 @@ final class SourceReader
      * @throws ConversionExceptionInterface
      * @throws ConversionStreamExceptionInterface
      */
-    public static function read(string|StreamInterface $source, int $maxBytes): string
+    public static function read(
+        string|StreamInterface $source,
+        int $maxBytes,
+        StreamReadMode $mode = StreamReadMode::Auto,
+    ): string
     {
         if (is_string($source)) {
             if (strlen($source) > $maxBytes) {
@@ -32,7 +37,7 @@ final class SourceReader
         }
 
         try {
-            return StreamReader::read($source, $maxBytes);
+            return StreamReader::read($source, $maxBytes, $mode);
         } catch (ReaderExceptionInterface|\RuntimeException $error) {
             throw self::translate($error);
         }

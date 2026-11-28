@@ -158,7 +158,9 @@ Checks whether an image from a local file can be converted. Does not modify the 
 | `$path` | Path to a regular local file. URLs and stream wrappers are unsupported. |
 | `$targetType` | Target image format. |
 
-**Returns:** `true` if the file can be read within `maxInputBytes`, its MIME type detected, and a suitable codec found; otherwise `false`. Missing or inaccessible files, invalid paths, read failures, excessive input size and unsupported formats return `false`.
+**Returns:** `true` if the file can be read within `maxInputBytes`, its MIME type detected, and a suitable codec found; otherwise `false`. Missing or inaccessible files, invalid paths, ordinary read failures, excessive input size and unsupported formats return `false`.
+
+**Exceptions:** `ConversionFileCloseException` if closing the owned file handle fails.
 
 Symlinks to regular files are allowed. The application must authorize the path. A positive result does not guarantee successful processing: image content, dimensions and options are checked during processing.
 
@@ -330,6 +332,7 @@ Exceptions are in `Componenta\Image\Converter\Exception`. Catch the relevant cat
 | `ConversionFileUnavailableException` | File is missing or the path is inaccessible. |
 | `ConversionInvalidFileException` | Invalid path or file type. |
 | `ConversionFileReadException` | Failure opening, reading or closing a file. |
+| `ConversionFileCloseException` | Closing the owned file failed; extends `ConversionFileReadException`. |
 | `ConversionStreamException` | Stream read failure. |
 | `ConversionStreamPositionRestoreException` | Stream position restoration failure. |
 

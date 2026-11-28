@@ -7,10 +7,12 @@ namespace Componenta\Image\Converter\Internal;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionFileExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionFileReadException;
+use Componenta\Image\Converter\Exception\ConversionFileCloseException;
 use Componenta\Image\Converter\Exception\ConversionFileUnavailableException;
 use Componenta\Image\Converter\Exception\ConversionInvalidFileException;
 use Componenta\Stdlib\Exception\FileExceptionInterface as ReaderExceptionInterface;
 use Componenta\Stdlib\Exception\FileReadException;
+use Componenta\Stdlib\Exception\FileCloseException;
 use Componenta\Stdlib\Exception\FileSizeLimitException;
 use Componenta\Stdlib\Exception\FileUnavailableException;
 use Componenta\Stdlib\Exception\InvalidFileException;
@@ -33,6 +35,12 @@ final class FileReader
             throw new ConversionInvalidFileException($error->getMessage(), previous: $error);
         } catch (FileUnavailableException $error) {
             throw new ConversionFileUnavailableException($error->getMessage(), previous: $error->getPrevious() ?? $error);
+        } catch (FileCloseException $error) {
+            throw new ConversionFileCloseException(
+                $error->getMessage(),
+                previous: $error->getPrevious() ?? $error,
+                readFailure: $error->readFailure,
+            );
         } catch (FileReadException $error) {
             throw new ConversionFileReadException(
                 $error->getMessage(),

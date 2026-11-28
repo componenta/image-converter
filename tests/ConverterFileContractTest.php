@@ -251,3 +251,29 @@ test('an unreadable regular file has a file-read exception rather than a convers
         unlink($path);
     }
 });
+
+test('file probes distinguish ordinary read failure from failed cleanup', function (string $mode): void {
+    if (!function_exists('proc_open')) {
+        $this->markTestSkipped('Subprocess support required.');
+    }
+    $path = converterFileFixture('bytes');
+    try {
+        $process = proc_open(
+            [PHP_BINARY, __DIR__ . '/fixtures/file-probe-cleanup.php', $path, $mode],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+        );
+        expect(is_resource($process))->toBeTrue();
+        fclose($pipes[0]);
+        $output = stream_get_contents($pipes[1]);
+        $errors = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        if (proc_close($process) !== 0) {
+            throw new RuntimeException((string) $errors . (string) $output);
+        }
+        expect($output)->toBe("File probe cleanup verified.\n");
+    } finally {
+        unlink($path);
+    }
+})->with(['read-failure', 'close-only', 'dual-failure']);

@@ -7,6 +7,8 @@ namespace Componenta\Image\Converter;
 use Componenta\Image\Converter\Exception\ConversionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionFileExceptionInterface;
+use Componenta\Image\Converter\Exception\ConversionFileCloseException;
+use Componenta\Stdlib\StreamReadMode;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
@@ -208,18 +210,10 @@ final class ImageConverter
             return false;
         }
 
-        // A capability probe must not consume a one-shot stream.
-        if ($source instanceof StreamInterface) {
-            try {
-                if (!$source->isSeekable()) {
-                    return false;
-                }
-            } catch (\RuntimeException) {
-                return false;
-            }
-        }
+        // The same seekability decision must govern the actual read.
+        // PreservePosition rejects a one-shot stream before consuming it.
         try {
-            $source = SourceReader::read($source, $this->limits->maxInputBytes);
+            $source = SourceReader::read($source, $this->limits->maxInputBytes, StreamReadMode::PreservePosition);
         } catch (ConversionStreamPositionRestoreExceptionInterface $error) {
             // A failed restoration is a broken ownership guarantee, not a negative capability.
             throw $error;
@@ -230,7 +224,10 @@ final class ImageConverter
         return $this->canConvertBytes($source, $registration['codec']);
     }
 
-    /** Check a caller-authorized local file without converting it. */
+    /**
+     * Check a caller-authorized local file without converting it.
+     * @throws ConversionFileCloseException If closing the owned file fails.
+     */
     public function canConvertFile(string $path, string $targetType): bool
     {
         $registration = $this->findTarget($targetType);
@@ -240,6 +237,8 @@ final class ImageConverter
 
         try {
             $source = FileReader::read($path, $this->limits->maxInputBytes);
+        } catch (ConversionFileCloseException $error) {
+            throw $error;
         } catch (ConversionFileExceptionInterface|ConversionException) {
             return false;
         }

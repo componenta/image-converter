@@ -90,6 +90,7 @@ test('ordinary read failure restores the seekable source', function (): void {
 
 test('stream capability probing converts a seekability failure into a negative result', function (): void {
     $stream = $this->createStub(StreamInterface::class);
+    $stream->method('isReadable')->willReturn(true);
     $stream->method('isSeekable')->willThrowException(new RuntimeException('seekability unavailable'));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
@@ -133,3 +134,17 @@ test('an input byte limit failure remains a conversion failure when restoration 
     }
 });
 
+test('a capability probe uses a single seekability decision and restores the caller position', function (): void {
+    $stream = $this->createMock(StreamInterface::class);
+    $stream->method('isReadable')->willReturn(true);
+    $stream->expects($this->once())->method('isSeekable')->willReturn(true);
+    $stream->method('tell')->willReturn(2);
+    $stream->expects($this->once())->method('rewind');
+    $stream->expects($this->once())->method('seek')->with(2);
+    $stream->method('eof')->willReturnOnConsecutiveCalls(false, true);
+    $stream->expects($this->once())->method('read')->willReturn('bytes');
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->once())->method('detectMimeType')->with('bytes')->willReturn(new MimeType('image/png'));
+    $service = new ImageConverter([new \Componenta\Image\Converter\Codec\GdJpegConverter()], $detector);
+    expect($service->canConvert($stream, 'jpeg'))->toBeTrue();
+});
