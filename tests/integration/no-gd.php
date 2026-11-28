@@ -20,6 +20,9 @@ use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
 
+if (extension_loaded('gd') || extension_loaded('exif')) {
+    throw new RuntimeException('Custom-only integration must run without GD and EXIF extensions.');
+}
 require $argv[1];
 if (class_exists(\Componenta\Image\Gd\GdProcessor::class)) {
     throw new RuntimeException('Optional GD implementation was installed transitively.');
@@ -76,4 +79,4 @@ if ((new ImageConverter([$converter], $detector))->convert('source', 'image/x-ot
     || $processor->calls !== 2) {
     throw new RuntimeException('Processor codecs failed without the GD implementation.');
 }
-echo "Engine-independent processor consumer passed without the GD package.\n";
+echo "Engine-independent processor consumer passed without the GD package or GD/EXIF extensions.\n";

@@ -49,3 +49,42 @@ test('direct codec factory forwards the configured output limits', function (): 
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     expect(fn() => $codec->convert($source))->toThrow(ConversionException::class, 'output byte limit');
 });
+
+test('real one-pass geometry and encoding are identical for bytes, files and seekable streams', function (): void {
+    $image = imagecreatetruecolor(24, 16);
+    imagefilledrectangle($image, 0, 0, 11, 15, imagecolorallocate($image, 230, 20, 60));
+    imagefilledrectangle($image, 12, 0, 23, 15, imagecolorallocate($image, 30, 200, 70));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
+    $encoding = new \Componenta\Image\Gd\GdEncodingOptions('image/webp', lossless: true);
+    $geometry = new \Componenta\Image\Processing\ImageGeometryOptions(
+        crop: new \Componenta\Image\Processing\ImageCrop(12, 0, 12, 16),
+        resize: \Componenta\Image\Processing\ImageResize::exact(6, 8),
+    );
+    $options = new \Componenta\Image\Converter\ImageConversionOptions(encodingOptions: $encoding, geometry: $geometry);
+    $processor = new \Componenta\Image\Gd\GdProcessor();
+    if (!$processor->supports('image/png', 'image/webp') || !defined('IMG_WEBP_LOSSLESS')) {
+        $this->markTestSkipped('Native lossless WebP unavailable.');
+    }
+    $expected = $processor->process($source, new \Componenta\Image\Processing\ImageProcessingOptions($encoding, ['image/png'], $geometry));
+    $service = \Componenta\Image\Converter\ImageConverter::createDefault();
+    $stream = Utils::streamFor($source);
+    $stream->seek(5);
+    $path = tempnam(sys_get_temp_dir(), 'image-geometry-');
+    if ($path === false) {
+        throw new RuntimeException('Could not allocate a fixture path.');
+    }
+    try {
+        expect(file_put_contents($path, $source))->toBe(strlen($source));
+        expect($service->convert($source, 'webp', $options)->content)->toBe($expected);
+        expect($service->convert($stream, 'webp', $options)->content)->toBe($expected);
+        expect($stream->tell())->toBe(5);
+        expect($service->convertFile($path, 'webp', $options)->content)->toBe($expected);
+        expect(file_get_contents($path))->toBe($source);
+        $decoded = imagecreatefromstring($expected);
+        expect($decoded)->toBeInstanceOf(GdImage::class);
+        expect([imagesx($decoded), imagesy($decoded)])->toBe([6, 8]);
+        expect(imagecolorat($decoded, 3, 4))->toBe(0x1ec846);
+    } finally {
+        unlink($path);
+    }
+});

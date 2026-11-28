@@ -113,6 +113,28 @@ if ($compressed->mimeType !== 'image/webp' || $decoded === false || imagesx($dec
 
 echo "Co-installation, providers and PNG -> WebP -> WebP pipeline passed.", PHP_EOL;
 
+// Compare the facade to a direct processor call for real one-pass geometry
+// and engine-owned encoding options, then exercise same-format compression.
+$encoding = new \Componenta\Image\Gd\GdEncodingOptions('image/webp', lossless: true);
+$geometry = new \Componenta\Image\Processing\ImageGeometryOptions(
+    crop: new \Componenta\Image\Processing\ImageCrop(12, 0, 12, 8),
+    resize: \Componenta\Image\Processing\ImageResize::exact(6, 4),
+);
+$onePass = $converter->convert($png, 'webp', new ImageConversionOptions(encodingOptions: $encoding, geometry: $geometry));
+$expected = $processor->process($png, new \Componenta\Image\Processing\ImageProcessingOptions($encoding, ['image/png'], $geometry));
+$decodedOnePass = imagecreatefromstring($onePass->content);
+$compressedOnePass = $compressor->compress($onePass->content, new ImageCompressionOptions(encodingOptions: $encoding));
+$decodedCompressed = imagecreatefromstring($compressedOnePass->content);
+if ($onePass->content !== $expected || $decodedOnePass === false || $decodedCompressed === false
+    || imagesx($decodedOnePass) !== 6 || imagesy($decodedOnePass) !== 4
+    || imagesx($decodedCompressed) !== 6 || imagesy($decodedCompressed) !== 4
+    || imagecolorat($decodedOnePass, 3, 2) !== 0x14b45a
+    || imagecolorat($decodedCompressed, 3, 2) !== 0x14b45a) {
+    throw new RuntimeException('One-pass geometry, encoding or lossless compression diverged from direct processing.');
+}
+echo "One-pass geometry and explicit encoding options passed.", PHP_EOL;
+
+
 $jpeg = $converter->convert($png, 'jpeg', new ImageConversionOptions(quality: 95));
 $jpegPixels = imagecreatefromstring($jpeg->content);
 $opaquePng = $converter->convert($jpeg->content, 'png', new ImageConversionOptions(compressionLevel: 6));

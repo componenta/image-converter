@@ -6,7 +6,7 @@ on:
     branches: ['refactor/image-processing-v2']
     paths:
       - '.github/workflows/coinstall.yml'
-      - 'tests/integration/coinstall.php'
+      - 'tests/integration/**'
       - 'src/**'
       - 'composer.json'
   workflow_dispatch:
@@ -95,9 +95,16 @@ jobs:
       - name: Verify independent contract, GD processor, providers and image pipeline
         run: php tests/integration/coinstall.php "$RUNNER_TEMP/image-consumer/vendor/autoload.php"
 
-      - name: Verify custom-only consumer without GD package
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: :gd, :exif
+          coverage: none
+          tools: composer:v2
+      - name: Verify custom-only consumer without GD package or native extensions
         run: |
           mkdir -p "$RUNNER_TEMP/image-consumer-no-gd"
           php -r '$manifest = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR); unset($manifest["require"]["componenta/gd-image-processor"]); file_put_contents($argv[2], json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));' "$RUNNER_TEMP/image-consumer/composer.json" "$RUNNER_TEMP/image-consumer-no-gd/composer.json"
           composer install --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev --no-interaction --prefer-dist
+          composer check-platform-reqs --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev
           php tests/integration/no-gd.php "$RUNNER_TEMP/image-consumer-no-gd/vendor/autoload.php"
