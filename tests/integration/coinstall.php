@@ -329,3 +329,27 @@ try {
     unlink($path);
 }
 echo "File APIs and independent exception contracts passed.", PHP_EOL;
+
+
+// A PNG with conflicting transparency metadata is not an acceptable static
+// image even if the native decoder can recover a raster from its first key.
+$chunk = static fn(string $type, string $data): string => pack('N', strlen($data)) . $type . $data . hash('crc32b', $type . $data, true);
+$ambiguousPng = "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('N2C5', 2, 1, 8, 2, 0, 0, 0))
+    . $chunk('tRNS', pack('n3', 255, 0, 0))
+    . $chunk('tRNS', pack('n3', 0, 255, 0))
+    . $chunk('IDAT', gzcompress("\0\xff\0\0\0\xff\0")) . $chunk('IEND', '');
+foreach ([
+    static fn() => $converter->convert($ambiguousPng, 'webp'),
+    static fn() => $compressor->compress($ambiguousPng),
+] as $operation) {
+    try {
+        $operation();
+        throw new RuntimeException('Image facade accepted conflicting PNG transparency.');
+    } catch (ConversionExceptionInterface|CompressionExceptionInterface $error) {
+        if (!str_contains($error->getMessage(), 'Invalid or duplicate PNG transparency chunk')
+            || !$error->getPrevious() instanceof \Componenta\Image\Processing\Exception\ImageProcessingExceptionInterface) {
+            throw $error;
+        }
+    }
+}
+echo "PNG reconstruction checks are preserved through both image facades.", PHP_EOL;
