@@ -154,6 +154,59 @@ for ($y = 0; $y < 8; ++$y) {
 }
 echo "PNG -> JPEG -> RGB PNG -> compressed PNG pipeline passed.", PHP_EOL;
 
+// Same-format processing keeps the opaque RGB representation after geometry;
+// passing it through compression must not reintroduce an alpha channel.
+$resizeOpaque = new \Componenta\Image\Processing\ImageGeometryOptions(
+    resize: \Componenta\Image\Processing\ImageResize::exact(12, 4),
+);
+$scaled = $processor->process($opaquePng->content, new \Componenta\Image\Processing\ImageProcessingOptions('image/png', ['image/png'], $resizeOpaque));
+$scaledCompressed = $compressor->compress($scaled);
+$scaledPixels = imagecreatefromstring($scaled);
+$scaledCompressedPixels = imagecreatefromstring($scaledCompressed->content);
+if ($scaledPixels === false || $scaledCompressedPixels === false
+    || ord($scaled[25]) !== 2 || ord($scaledCompressed->content[25]) !== 2
+    || imagesx($scaledCompressedPixels) !== 12 || imagesy($scaledCompressedPixels) !== 4) {
+    throw new RuntimeException('Opaque PNG geometry or compression introduced an unexpected representation.');
+}
+for ($y = 0; $y < 4; ++$y) {
+    for ($x = 0; $x < 12; ++$x) {
+        if (imagecolorat($scaledPixels, $x, $y) !== imagecolorat($scaledCompressedPixels, $x, $y)) {
+            throw new RuntimeException('Compression changed the resized opaque PNG pixels.');
+        }
+    }
+}
+echo "Opaque RGB PNG geometry and compression passed.", PHP_EOL;
+
+// Verify orientation 3 through both facade paths against the previous native
+// 180-degree rotation, with exactly the same decoded pixels.
+$exif3 = "Exif\0\0II" . pack('vVvvvVv', 42, 8, 1, 0x112, 3, 1, 3) . "\0\0" . pack('V', 0);
+$jpeg3 = substr($jpeg->content, 0, 2) . "\xff\xe1" . pack('n', strlen($exif3) + 2) . $exif3 . substr($jpeg->content, 2);
+$native3 = imagerotate($jpegPixels, 180, 0);
+if ($native3 === false) {
+    throw new RuntimeException('Native rotation reference failed.');
+}
+$png3 = $converter->convert($jpeg3, 'png');
+$png3Pixels = imagecreatefromstring($png3->content);
+ob_start();
+try {
+    imagejpeg($native3, null, 82);
+    $jpeg3Reference = ob_get_contents();
+} finally {
+    ob_end_clean();
+}
+if ($png3Pixels === false || $compressor->compress($jpeg3)->content !== $jpeg3Reference) {
+    throw new RuntimeException('Orientation 3 compression diverges from the native reference.');
+}
+for ($y = 0; $y < 8; ++$y) {
+    for ($x = 0; $x < 24; ++$x) {
+        if (imagecolorat($native3, $x, $y) !== imagecolorat($png3Pixels, $x, $y)) {
+            throw new RuntimeException('Orientation 3 conversion changed the reference pixels.');
+        }
+    }
+}
+echo "In-place orientation 3 is equivalent through both facades.", PHP_EOL;
+
+
 // Verify alpha through AVIF decoding, re-encoding and conversion in the same
 // consumer process. At maximum AVIF quality the endpoint alpha samples
 // should remain distinct.
