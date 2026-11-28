@@ -110,6 +110,21 @@ Converts an image from a local file without modifying it.
 
 Reading is bounded by `maxInputBytes`. Symlinks to regular files are allowed. The application must authorize the path.
 
+#### `canConvertFormat()`
+
+`canConvertFormat(string $sourceMimeType, string $targetType): bool`
+
+Checks whether the source MIME type can be converted to the target format. Does not read image data, invoke the MIME detector or process an image.
+
+| Argument | Description |
+| --- | --- |
+| `$sourceMimeType` | Source image MIME type without parameters, e.g. `image/jpeg`. Case-insensitive; known aliases are supported by codecs. |
+| `$targetType` | Target MIME type, short name or extension, e.g. `webp`, `image/webp`, `.webp`. |
+
+**Returns:** `true` if a suitable registered codec supports the source format; otherwise `false`. Invalid MIME types, MIME wildcards and parameterized values return `false`.
+
+With built-in codecs, the check also reflects native codec availability. Use it to select formats without reading image data.
+
 #### `canConvert()`
 
 `canConvert(string|StreamInterface $source, string $targetType): bool`
@@ -126,6 +141,21 @@ Checks whether conversion to the selected format is available.
 **Exceptions:** `ConversionStreamPositionRestoreExceptionInterface`.
 
 A positive result does not guarantee successful processing. Do not call this before every operation: `convert()` performs its own checks.
+
+#### `canConvertFile()`
+
+`canConvertFile(string $path, string $targetType): bool`
+
+Checks whether an image from a local file can be converted. Does not modify the file or process the image.
+
+| Argument | Description |
+| --- | --- |
+| `$path` | Path to a regular local file. URLs and stream wrappers are unsupported. |
+| `$targetType` | Target image format. |
+
+**Returns:** `true` if the file can be read within `maxInputBytes`, its MIME type detected, and a suitable codec found; otherwise `false`. Missing or inaccessible files, invalid paths, read failures, excessive input size and unsupported formats return `false`.
+
+Symlinks to regular files are allowed. The application must authorize the path. A positive result does not guarantee successful processing: image content, dimensions and options are checked during processing.
 
 #### `addConverter()`
 

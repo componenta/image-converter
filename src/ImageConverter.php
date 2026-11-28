@@ -134,7 +134,7 @@ final class ImageConverter
      */
     private function requireTarget(string $targetType): array
     {
-        return $this->converters[$this->normalizeTargetType($targetType)]
+        return $this->findTarget($targetType)
             ?? throw ConversionException::unsupportedTarget($targetType);
     }
 
@@ -159,7 +159,7 @@ final class ImageConverter
             throw ConversionException::undetectableSourceType();
         }
 
-        if (!$converter->supports($sourceMimeType->value)) {
+        if (!$this->supportsSource($converter, $sourceMimeType)) {
             throw ConversionException::unsupportedSourceType($sourceMimeType->value, $targetType);
         }
 
@@ -174,12 +174,23 @@ final class ImageConverter
         return $image;
     }
 
+    /** Check a source MIME type and registered target without reading image data. */
+    public function canConvertFormat(string $sourceMimeType, string $targetType): bool
+    {
+        $registration = $this->findTarget($targetType);
+        if ($registration === null || str_contains($sourceMimeType, ';')) {
+            return false;
+        }
+
+        $mime = MimeType::tryCreate($sourceMimeType);
+
+        return $mime !== null && $this->supportsSource($registration['codec'], $mime);
+    }
+
     /** @throws ConversionStreamPositionRestoreExceptionInterface */
     public function canConvert(string|StreamInterface $source, string $targetType): bool
     {
-        $normalizedTargetType = $this->normalizeTargetType($targetType);
-        $registration = $this->converters[$normalizedTargetType] ?? null;
-
+        $registration = $this->findTarget($targetType);
         if ($registration === null) {
             return false;
         }
@@ -196,16 +207,53 @@ final class ImageConverter
         }
         try {
             $source = SourceReader::read($source, $this->limits->maxInputBytes);
-            $sourceMimeType = $this->detector->detectMimeType($source);
         } catch (ConversionStreamPositionRestoreExceptionInterface $error) {
             // A failed restoration is a broken ownership guarantee, not a negative capability.
             throw $error;
-        } catch (DetectorException|ConversionExceptionInterface|ConversionStreamExceptionInterface) {
+        } catch (ConversionExceptionInterface|ConversionStreamExceptionInterface) {
             return false;
         }
 
-        return $sourceMimeType !== null
-            && $registration['codec']->supports($sourceMimeType->value);
+        return $this->canConvertBytes($source, $registration['codec']);
+    }
+
+    /** Check a caller-authorized local file without converting it. */
+    public function canConvertFile(string $path, string $targetType): bool
+    {
+        $registration = $this->findTarget($targetType);
+        if ($registration === null) {
+            return false;
+        }
+
+        try {
+            $source = FileReader::read($path, $this->limits->maxInputBytes);
+        } catch (ConversionFileExceptionInterface|ConversionException) {
+            return false;
+        }
+
+        return $this->canConvertBytes($source, $registration['codec']);
+    }
+
+    private function canConvertBytes(string $source, ImageConverterInterface $converter): bool
+    {
+        try {
+            $mime = $this->detector->detectMimeType($source);
+        } catch (DetectorException) {
+            return false;
+        }
+
+        return $mime !== null && $this->supportsSource($converter, $mime);
+    }
+
+    private function supportsSource(ImageConverterInterface $converter, MimeType $mime): bool
+    {
+        return $mime->isImage() && $converter->supports($mime->value);
+    }
+
+    /** @return array{codec: ImageConverterInterface, format: string}|null */
+    private function findTarget(string $targetType): ?array
+    {
+        return $this->converters[$this->normalizeTargetType($targetType)] ?? null;
     }
 
     private function normalizeTargetType(string $targetType): string

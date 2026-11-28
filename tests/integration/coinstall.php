@@ -194,6 +194,17 @@ try {
     if (file_put_contents($path, $png) !== strlen($png)) {
         throw new RuntimeException('Unable to write the fixture file.');
     }
+    if (!$converter->canConvertFormat('image/png', 'webp')
+        || !$converter->canConvertFile($path, 'webp')
+        || !$compressor->canCompressFormat('image/png')
+        || !$compressor->canCompressFile($path)
+        || $converter->canConvertFormat('image/png', 'png')
+        || $compressor->canCompressFormat('text/plain')
+        || $converter->canConvertFile($path . '.missing', 'webp')
+        || $compressor->canCompressFile($path . '.missing')) {
+        throw new RuntimeException('File and format capability checks are inconsistent.');
+    }
+    echo "File and format capability checks passed.", PHP_EOL;
     $convertedFromFile = $converter->convertFile($path, 'webp', new ImageConversionOptions(quality: 85));
     $compressedFromFile = $compressor->compressFile($path, new ImageCompressionOptions(compressionLevel: 6));
     if ($convertedFromFile->content !== $converted->content
