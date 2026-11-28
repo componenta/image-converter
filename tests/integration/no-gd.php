@@ -33,6 +33,17 @@ if (ImageConverter::createDefault()->targetMimeTypes !== []
     || (new GdJpegCompressor())->supports('image/jpeg')) {
     throw new RuntimeException('Built-in codecs must not report support without the GD package.');
 }
+$container = new class implements \Psr\Container\ContainerInterface {
+    public function has(string $id): bool { return false; }
+    public function get(string $id): mixed { throw new RuntimeException('Unexpected service lookup: ' . $id); }
+};
+$context = new \Componenta\Config\ContainerValue($container, new \Componenta\Config\Config([], new \Componenta\Config\Environment([])));
+$defaultConverter = (new \Componenta\Image\Converter\Factory\ImageConverterFactory())($context);
+$defaultCompressor = (new \Componenta\Image\Compressor\Factory\ImageCompressorFactory())($context);
+if ($defaultConverter->targetMimeTypes !== [] || $defaultCompressor->canCompressFormat('image/jpeg')) {
+    throw new RuntimeException('Container factories registered unavailable GD codecs.');
+}
+
 try {
     (new GdJpegConverter())->convert('source');
     throw new RuntimeException('Unavailable converter unexpectedly succeeded.');
@@ -79,4 +90,16 @@ if ((new ImageConverter([$converter], $detector))->convert('source', 'image/x-ot
     || $processor->calls !== 2) {
     throw new RuntimeException('Processor codecs failed without the GD implementation.');
 }
-echo "Engine-independent processor consumer passed without the GD package or GD/EXIF extensions.\n";
+foreach ([
+    static fn() => new ProcessorConverter($processor, new ImageProcessingOptions('image/x-other', ['image/x-custom']), '.other'),
+    static fn() => new ProcessorCompressor($processor, new ImageProcessingOptions('image/x-custom', ['image/x-custom']), 'bad/path'),
+] as $invalid) {
+    try {
+        $invalid();
+        throw new RuntimeException('Invalid processor metadata was accepted without GD.');
+    } catch (\Componenta\Image\Converter\Exception\ConversionConfigurationException|\Componenta\Image\Compressor\Exception\CompressionConfigurationException) {}
+}
+if ($processor->calls !== 2) {
+    throw new RuntimeException('Invalid codec construction invoked the processor.');
+}
+echo "Engine-independent processor and container factories passed without the GD package or GD/EXIF extensions.\n";
