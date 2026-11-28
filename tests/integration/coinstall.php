@@ -353,3 +353,37 @@ foreach ([
     }
 }
 echo "PNG reconstruction checks are preserved through both image facades.", PHP_EOL;
+
+
+// A sparse 8-bit BMP leaves a nonblack background palette entry implicit.
+// The PNG encoder must preserve it rather than dropping the unused entry.
+$palette = "\x11\x22\x33\0\0\0\xff\0";
+$packets = "\0\x02\x02\0\x03\x01\0\0\x05\x01\0\0\0\x01";
+$offset = 54 + strlen($palette);
+$bmp = 'BM' . pack('VvvV', $offset + strlen($packets), 0, 0, $offset)
+    . pack('V3v2V6', 40, 5, 2, 1, 8, 1, strlen($packets), 0, 0, 2, 0)
+    . $palette . $packets;
+$bmpResult = $converter->convert($bmp, 'png');
+$bmpPixels = imagecreatefromstring($bmpResult->content);
+if ($bmpPixels === false || ord($bmpResult->content[25]) !== 2
+    || imagecolorat($bmpPixels, 0, 1) !== 0x332211 || imagecolorat($bmpPixels, 4, 1) !== 0xff0000) {
+    throw new RuntimeException('Sparse BMP conversion lost the implicit background palette entry.');
+}
+if ($compressor->canCompressFormat('image/bmp')) {
+    throw new RuntimeException('BMP must remain a decode-only GD format.');
+}
+// Rebuild declared sizes so only the missing end marker makes it invalid.
+$truncatedPackets = substr($packets, 0, -2);
+$truncatedBmp = 'BM' . pack('VvvV', $offset + strlen($truncatedPackets), 0, 0, $offset)
+    . pack('V3v2V6', 40, 5, 2, 1, 8, 1, strlen($truncatedPackets), 0, 0, 2, 0)
+    . $palette . $truncatedPackets;
+try {
+    $converter->convert($truncatedBmp, 'png');
+    throw new RuntimeException('Conversion accepted BMP RLE without EOB.');
+} catch (ConversionExceptionInterface $error) {
+    if (!str_contains($error->getMessage(), 'BMP RLE image is missing its end marker')
+        || !$error->getPrevious() instanceof \Componenta\Image\Processing\Exception\ImageProcessingExceptionInterface) {
+        throw $error;
+    }
+}
+echo "Sparse BMP conversion and RLE framing passed.", PHP_EOL;

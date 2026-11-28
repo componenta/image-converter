@@ -359,7 +359,7 @@ try {
 - Still images only. GIF, APNG, animated WebP and AVIF sequences are unsupported.
 - JPEG EXIF orientation is applied during processing. When converting to JPEG, transparency is composited onto white.
 - Metadata, ICC profiles, HDR and original bit depth are not guaranteed to be preserved. Trailing data outside JPEG or WebP containers is discarded on re-encoding.
-- 16-bit PNGs with a transparency color key are unsupported; others are converted with reduced precision. Alpha preservation for 32-bit BMP is not guaranteed.
+- 16-bit PNGs with a transparency color key are unsupported; others are converted with reduced precision. Alpha preservation for 32-bit BMP is not guaranteed. RLE4/RLE8 commands are checked for raster, palette and data bounds and a complete end marker; sparse RLE BMP uses RGB PNG output to retain its background.
 - PNG alpha values can differ by one; low AVIF quality may also affect alpha precision.
 - AVIF with non-identity primary-image display transforms (rotation, reflection, cropping or non-square pixels) is rejected. AVIF with movie tracks requires the `avif` major brand.
 
