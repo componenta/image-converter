@@ -39,7 +39,7 @@ jobs:
         run: |
           composer config repositories.file-reader vcs https://github.com/componenta/file-reader
           composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#d2f9596f00969da9cff0ed8c02241e9098e10220' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#d83a7e5625c3a5ec44dd1e7b396065d2b1e0397a'
+          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#912dc0cac58611a3a99634bc86fe8463c538ea67' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#c35761afe086d6be06d9841ea7f23f8b2951b1f9'
       - run: composer install --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.benchmark-baseline --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.regression-baseline --no-interaction --prefer-dist --no-dev
