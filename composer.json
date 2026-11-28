@@ -6,11 +6,10 @@
     "require": {
         "componenta/config": "^4.0",
         "componenta/file-reader": "^1.0",
+        "componenta/gd-image-processor": "^1.0",
         "componenta/image-processing": "^1.0",
         "componenta/mimetype-detector": "^3.0",
         "componenta/stream-reader": "^1.0",
-        "ext-exif": "*",
-        "ext-gd": "*",
         "php": "^8.4",
         "psr/container": "^2.0",
         "psr/http-message": "^2.0"

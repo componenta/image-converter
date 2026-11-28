@@ -16,6 +16,8 @@ Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 
 Namespace: `Componenta\Image\Converter`.
 
+The built-in GD codecs use [componenta/gd-image-processor](https://github.com/componenta/gd-image-processor), installed transitively. The independent processing contract is provided by [componenta/image-processing](https://github.com/componenta/image-processing).
+
 ## Quick start
 
 ```php

@@ -25,6 +25,15 @@ if (!isset($argv[1])) {
 }
 require $argv[1];
 
+$processor = new \Componenta\Image\Gd\GdProcessor();
+if (!$processor instanceof \Componenta\Image\Processing\ImageProcessorInterface
+    || !$processor->supports('image/png', 'image/webp')
+    || class_exists('Componenta\\Image\\Processing\\GdProcessor')
+    || class_exists('Componenta\\Image\\Processing\\GdEncodingOptions')) {
+    throw new RuntimeException('Independent GD processor package boundary is inconsistent.');
+}
+echo "Independent processor contract and GD implementation passed.", PHP_EOL;
+
 $providers = [
     ImageCompressor::class => new ImageCompressorConfigProvider(),
     ImageConverter::class => new ConfigProvider(),
