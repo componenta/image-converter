@@ -9,6 +9,7 @@ use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Processing\Exception\ImageProcessingException;
+use Componenta\Image\Processing\GdEncodingOptions;
 use Componenta\Image\Processing\GdProcessor as SharedProcessor;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
@@ -24,7 +25,7 @@ final class GdProcessor
     public static function supports(string $source, array $allowed, string $target): bool
     {
         $source = MimeTypeAliases::normalize($source);
-        return in_array($source, $allowed, true) && SharedProcessor::supports($source, $target);
+        return in_array($source, $allowed, true) && (new SharedProcessor())->supports($source, $target);
     }
 
     /**
@@ -42,14 +43,16 @@ final class GdProcessor
     ): string {
         $raw = SourceReader::read($source, $limits->maxInputBytes);
         try {
-            return SharedProcessor::process(
+            return (new SharedProcessor())->process(
                 $raw,
                 new ImageProcessingOptions(
-                    $target,
+                    new GdEncodingOptions(
+                        $target,
+                        quality: $target === 'image/png' ? null : $quality,
+                        compressionLevel: $target === 'image/png' ? $quality : null,
+                        avifSpeed: $avifSpeed,
+                    ),
                     $allowed,
-                    quality: $target === 'image/png' ? null : $quality,
-                    compressionLevel: $target === 'image/png' ? $quality : null,
-                    avifSpeed: $avifSpeed,
                 ),
                 new ImageProcessingLimits(
                     $limits->maxInputBytes,
