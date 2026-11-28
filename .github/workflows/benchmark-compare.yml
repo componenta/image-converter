@@ -38,7 +38,7 @@ jobs:
           composer config repositories.file-reader vcs https://github.com/componenta/file-reader
           composer config repositories.stream-reader vcs https://github.com/componenta/stream-reader
           composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/image-processing:dev-main#eb7495db5bf22d727c53f5973841361b4f3e059a' 'componenta/file-reader:dev-main#0d1f6f2144717777f4af181ed81e758fc0acf3ff' 'componenta/stream-reader:dev-main#a1ec0bc9cba4afdee9ad0592f5e663b399846736' 'componenta/mimetype-detector:dev-main#c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be'
+          composer require --no-interaction --no-update 'componenta/image-processing:dev-main#0fd806b7db1be45ec4737007a54f9cc76030672b' 'componenta/file-reader:dev-main#0d1f6f2144717777f4af181ed81e758fc0acf3ff' 'componenta/stream-reader:dev-main#a1ec0bc9cba4afdee9ad0592f5e663b399846736' 'componenta/mimetype-detector:dev-main#c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be'
       - name: Install candidate dependencies
         run: composer install --no-interaction --prefer-dist
       - name: Install baseline dependencies
