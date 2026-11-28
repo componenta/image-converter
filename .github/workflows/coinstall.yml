@@ -26,8 +26,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: d638f909f858ea17a6a13eec8c32cc1f2eb83a6c
+          ref: 863dac996fe05e064dea80640e362488d08fedf8
           path: .integration-compressor
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/mimetype-detector
+          ref: dd3d24b220e181a4a32bcc41574e324431ac56fc
+          path: .integration-detector
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -41,6 +46,7 @@ jobs:
               $workspace = getenv("GITHUB_WORKSPACE");
               $manifest = [
                   "repositories" => [
+                      ["type" => "path", "url" => $workspace . "/.integration-detector", "options" => ["symlink" => true, "versions" => ["componenta/mimetype-detector" => "2.0.0"]]],
                       ["type" => "path", "url" => $workspace . "/.integration-compressor", "options" => ["symlink" => true, "versions" => ["componenta/image-compressor" => "2.0.0"]]],
                       ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.0"]]],
                   ],

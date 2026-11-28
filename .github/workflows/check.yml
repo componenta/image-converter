@@ -31,7 +31,7 @@ jobs:
         if: github.ref == 'refs/heads/refactor/image-processing-v2' || github.head_ref == 'refactor/image-processing-v2'
         run: |
           composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#1a2a6fa23bf70d065d47ba77b5a8eb082fc01623'
+          composer require --no-interaction --no-update 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#dd3d24b220e181a4a32bcc41574e324431ac56fc'
       - run: composer install --no-interaction --prefer-dist
       - run: find src tests benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer check
