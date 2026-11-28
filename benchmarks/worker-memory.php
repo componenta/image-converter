@@ -10,9 +10,10 @@ use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\Internal\EncodedOutput;
+use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../tests/Support/ImageFixtureEncoder.php';
 
 /** @return array{rss_kib: int, php_bytes: int} */
 function workerMemorySample(): array
@@ -30,9 +31,9 @@ $image = imagecreatetruecolor(512, 384);
 imagefilledrectangle($image, 0, 0, 255, 383, imagecolorallocate($image, 200, 30, 50));
 imagefilledrectangle($image, 256, 0, 511, 383, imagecolorallocate($image, 30, 80, 220));
 $fixtures = [
-    'jpeg' => EncodedOutput::capture(static fn(): bool => imagejpeg($image, null, 90)),
-    'png' => EncodedOutput::capture(static fn(): bool => imagepng($image, null, 6)),
-    'webp' => EncodedOutput::capture(static fn(): bool => imagewebp($image, null, 90)),
+    'jpeg' => ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image, null, 90)),
+    'png' => ImageFixtureEncoder::capture(static fn(): bool => imagepng($image, null, 6)),
+    'webp' => ImageFixtureEncoder::capture(static fn(): bool => imagewebp($image, null, 90)),
 ];
 unset($image);
 $service = new ImageConverter([
