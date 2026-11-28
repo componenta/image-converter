@@ -12,6 +12,7 @@ use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\Internal\ProcessorAdapter;
 use Componenta\Image\Converter\Internal\ResultMetadata;
+use Componenta\Image\Converter\Internal\TargetType;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
@@ -49,6 +50,7 @@ final class ProcessorConverter implements ImageConverterInterface, ImageConversi
             if (!is_string($alias)) {
                 throw new ConversionConfigurationException('Target aliases must be strings.');
             }
+            TargetType::alias($alias, substr($processing->targetMimeType, 6));
             $aliases[] = $alias;
         }
         $this->targetAliases = $aliases;

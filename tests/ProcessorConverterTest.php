@@ -109,3 +109,21 @@ test('processor converter normalizes valid extension configuration', function ()
     $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/jpeg']), 'PNG');
     expect($codec->convert('source')->extension)->toBe('png');
 });
+
+
+test('generic converter rejects invalid and reserved aliases at construction', function (string $alias): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $configuration = new ImageProcessingOptions('image/x-other', ['image/x-custom']);
+    expect(fn() => new ProcessorConverter($processor, $configuration, 'other', [$alias]))
+        ->toThrow(\Componenta\Image\Converter\Exception\ConversionConfigurationException::class);
+})->with(['', '.jpg', 'image/x-other', '../other', "..other", "bad\0alias", "other\n", 'webp']);
+
+test('generic converter preserves valid alias declarations and registers them consistently', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('supports')->willReturn(true);
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/x-other', ['image/x-custom']), 'other', ['.CUSTOM', 'custom']);
+    $service = new \Componenta\Image\Converter\ImageConverter([$codec]);
+    expect($codec->targetAliases)->toBe(['.CUSTOM', 'custom']);
+    expect($service->canConvertFormat('image/x-custom', 'custom'))->toBeTrue();
+    expect($service->canConvertFormat('image/x-custom', '.CUSTOM'))->toBeTrue();
+});

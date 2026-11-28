@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Componenta\Image\Converter;
 
 use Componenta\Image\Processing\ImageProcessingLimits;
-use Componenta\Image\Processing\MimeTypeAliases;
 
 use Componenta\Image\Converter\Exception\ConversionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
@@ -22,6 +21,7 @@ use Componenta\Detector\MimeType;
 use Componenta\Image\Converter\Internal\DefaultCodecs;
 use Componenta\Image\Converter\Internal\FileReader;
 use Componenta\Image\Converter\Internal\SourceReader;
+use Componenta\Image\Converter\Internal\TargetType;
 use Psr\Http\Message\StreamInterface;
 
 final class ImageConverter
@@ -81,7 +81,7 @@ final class ImageConverter
         if (str_contains($declaredType, ';') || $mime === null || !$mime->isImage() || !$mime->parameters->isEmpty()) {
             throw new ConversionConfigurationException('Target must be a concrete image MIME type without parameters.');
         }
-        $format = $this->normalizeTargetType($mime->value);
+        $format = TargetType::normalize($mime->value);
         $name = substr($format, 6);
         $targets = [$format, $name];
 
@@ -92,17 +92,7 @@ final class ImageConverter
             throw new ConversionConfigurationException('Target aliases must be a list of short names.');
         }
         foreach ($aliases as $alias) {
-            if (!is_string($alias)) {
-                throw new ConversionConfigurationException('Invalid image conversion alias.');
-            }
-            $target = $this->normalizeTargetType($alias);
-            if (!preg_match('/^[a-z0-9][a-z0-9!#$&^_.+-]*$/D', $target)) {
-                throw new ConversionConfigurationException('Invalid image conversion alias.');
-            }
-            if (in_array($target, ['jpeg', 'png', 'webp', 'avif'], true) && $target !== $name) {
-                throw new ConversionConfigurationException('Alias conflicts with a built-in image format.');
-            }
-            $targets[] = $target;
+            $targets[] = TargetType::alias($alias, $name);
         }
 
         // Snapshot the declaration; the same instance cannot change its output format.
@@ -191,7 +181,7 @@ final class ImageConverter
         if ($image->size > $this->limits->maxOutputBytes) {
             throw new ConversionException('Encoded image exceeds the output byte limit.');
         }
-        if ($this->normalizeTargetType($image->mimeType) !== $registration['format']) {
+        if (TargetType::normalize($image->mimeType) !== $registration['format']) {
             throw new ConversionException('Converter returned a different image format.');
         }
 
@@ -274,20 +264,7 @@ final class ImageConverter
     /** @return array{codec: ImageConverterInterface, format: string}|null */
     private function findTarget(string $targetType): ?array
     {
-        return $this->converters[$this->normalizeTargetType($targetType)] ?? null;
+        return $this->converters[TargetType::normalize($targetType)] ?? null;
     }
 
-    private function normalizeTargetType(string $targetType): string
-    {
-        // Only horizontal whitespace is permitted around a MIME type or short alias.
-        $targetType = strtolower(trim($targetType, " \t"));
-        $isMime = str_starts_with($targetType, 'image/');
-        $name = $isMime ? substr($targetType, 6) : $targetType;
-        if (!$isMime && str_starts_with($name, '.') && !str_contains($name, '/')) {
-            $name = substr($name, 1);
-        }
-        $mime = MimeTypeAliases::normalize('image/' . $name);
-
-        return $isMime ? $mime : substr($mime, 6);
-    }
 }
