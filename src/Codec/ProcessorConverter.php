@@ -29,7 +29,7 @@ final class ProcessorConverter implements ImageConverterInterface, ImageConversi
     public readonly array $targetAliases;
 
     /**
-     * @param list<string> $targetAliases
+     * @param array<array-key, mixed> $targetAliases
      * @throws ConversionConfigurationException
      */
     public function __construct(
@@ -44,6 +44,9 @@ final class ProcessorConverter implements ImageConverterInterface, ImageConversi
         }
         $aliases = [];
         foreach ($targetAliases as $alias) {
+            if (!is_string($alias)) {
+                throw new ConversionConfigurationException('Target aliases must be strings.');
+            }
             $aliases[] = $alias;
         }
         $this->targetAliases = $aliases;

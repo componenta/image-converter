@@ -65,3 +65,16 @@ test('built-in GD codec forwards explicit settings and geometry in one processin
     )->willReturn('out');
     expect((new GdJpegConverter(processor: $processor))->convert('raw', new ImageConversionOptions(encodingOptions: $encoding, geometry: $geometry))->content)->toBe('out');
 });
+
+test('generic converter validates aliases and snapshots references', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $configuration = new ImageProcessingOptions('image/x-other', ['image/x-custom']);
+    expect(fn() => new ProcessorConverter($processor, $configuration, 'other', ['key' => 'alias']))
+        ->toThrow(\Componenta\Image\Converter\Exception\ConversionConfigurationException::class);
+    expect(fn() => new ProcessorConverter($processor, $configuration, 'other', [123]))
+        ->toThrow(\Componenta\Image\Converter\Exception\ConversionConfigurationException::class);
+    $alias = 'original';
+    $codec = new ProcessorConverter($processor, $configuration, 'other', [&$alias]);
+    $alias = 'mutated';
+    expect($codec->targetAliases)->toBe(['original']);
+});

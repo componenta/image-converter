@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: ae241ad1b87dad06083649f488ec9a582d37715e
+          ref: 15cbdfd70dd3a08cbcff17d3caa2786a4fdb315e
           path: .integration-compressor
       - uses: actions/checkout@v7
         with:
