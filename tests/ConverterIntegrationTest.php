@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Componenta\Image\Converter\Factory\ImageConverterFactory;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\NoSeekStream;
@@ -27,12 +27,12 @@ test('factory integrates the current MIME detector with one-shot PSR-7 input', f
 });
 
 test('the standard factory forwards the configured geometry limits to built-in codecs', function (): void {
-    $limits = new ImageConversionLimits(maxPixels: 5);
+    $limits = new ImageProcessingLimits(maxPixels: 5);
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->willReturnCallback(
-        static fn(string $id): bool => $id === ImageConversionLimits::class,
+        static fn(string $id): bool => $id === ImageProcessingLimits::class,
     );
-    $container->method('get')->with(ImageConversionLimits::class)->willReturn($limits);
+    $container->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $service = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
@@ -40,10 +40,10 @@ test('the standard factory forwards the configured geometry limits to built-in c
 });
 
 test('direct codec factory forwards the configured output limits', function (): void {
-    $limits = new ImageConversionLimits(maxOutputBytes: 1);
+    $limits = new ImageProcessingLimits(maxOutputBytes: 1);
     $container = $this->createMock(ContainerInterface::class);
-    $container->method('has')->with(ImageConversionLimits::class)->willReturn(true);
-    $container->method('get')->with(ImageConversionLimits::class)->willReturn($limits);
+    $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
+    $container->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $codec = (new \Componenta\Image\Converter\Factory\GdJpegConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));

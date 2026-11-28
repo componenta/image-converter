@@ -56,7 +56,7 @@ Selects the registered converter for the target format.
 
 #### `__construct()`
 
-`__construct(iterable $converters = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits())`
+`__construct(iterable $converters = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits())`
 
 Creates the service with the supplied codecs.
 
@@ -70,7 +70,7 @@ Creates the service with the supplied codecs.
 
 #### `createDefault()`
 
-`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits()): self`
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits()): self`
 
 Static factory creates an instance with all built-in codecs available in the installed GD build. The ordinary constructor defaults to an empty registry.
 
@@ -203,7 +203,7 @@ Built-in codec constructor arguments:
 | --- | --- | --- |
 | `defaultQuality` | `int` | JPEG, WebP, AVIF: quality from 0 to 100. Defaults are listed in the format table. |
 | `defaultCompressionLevel` | `int` | PNG: compression level from 0 to 9, default 6. |
-| `limits` | `ImageConversionLimits` | Resource limits; defaults to the standard limits. |
+| `limits` | `ImageProcessingLimits` | Resource limits; defaults to the standard limits. |
 
 **Exceptions:** `ConversionConfigurationException`.
 
@@ -282,7 +282,7 @@ Construct a custom result: `new ConvertedImage($content, $mimeType, $extension)`
 
 **Exceptions:** `ConversionException`.
 
-### [`ImageConversionLimits`](src/ImageConversionLimits.php)
+### [`ImageProcessingLimits`](https://github.com/componenta/image-processing/blob/main/src/ImageProcessingLimits.php)
 
 Immutable resource limits. All values must be positive.
 
@@ -299,11 +299,11 @@ Immutable resource limits. All values must be positive.
 When configuring manually, pass the same limits to the orchestrator and codecs:
 
 ```php
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 
-$limits = new ImageConversionLimits(maxInputBytes: 8 * 1024 * 1024);
+$limits = new ImageProcessingLimits(maxInputBytes: 8 * 1024 * 1024);
 $converter = new ImageConverter(
     [new GdWebPConverter(limits: $limits)],
     limits: $limits,
@@ -372,7 +372,7 @@ The `Componenta\Image\Converter\ConfigProvider` config provider registers `Image
 $converter = $container->get(ImageConverter::class);
 ```
 
-Register `ImageConversionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. All five invokable container factories accept Config 4's `ContainerValue`, compatible with the DI 6 factory ABI. Missing bindings use defaults; present bindings are checked against the expected contract, and invalid bindings (including `null` or a codec without a target provider) raise `Componenta\Config\Exception\InvalidContainerValueException`. The standalone `createDefault()` method does not require a container. The default configuration aliases `ImageConverterInterface` to `GdWebPConverter`, not the orchestrator.
+Register `ImageProcessingLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. All five invokable container factories accept Config 4's `ContainerValue`, compatible with the DI 6 factory ABI. Missing bindings use defaults; present bindings are checked against the expected contract, and invalid bindings (including `null` or a codec without a target provider) raise `Componenta\Config\Exception\InvalidContainerValueException`. The standalone `createDefault()` method does not require a container. The default configuration aliases `ImageConverterInterface` to `GdWebPConverter`, not the orchestrator.
 
 ## License
 

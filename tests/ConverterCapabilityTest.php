@@ -9,7 +9,7 @@ use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConverterInterface;
@@ -102,7 +102,7 @@ test('file, byte and seekable stream checks agree and use the exact bounded byte
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->exactly(3))->method('detectMimeType')->with($bytes)->willReturn(new MimeType('image/png'));
         $codec = new ConverterCapabilityCodec();
-        $service = new ImageConverter([$codec], $detector, new ImageConversionLimits(maxInputBytes: strlen($bytes)));
+        $service = new ImageConverter([$codec], $detector, new ImageProcessingLimits(maxInputBytes: strlen($bytes)));
         $stream = Utils::streamFor($bytes);
         $stream->seek(3);
         $oneShot = new NoSeekStream(Utils::streamFor($bytes));
@@ -135,7 +135,7 @@ test('file checks return false for invalid paths and input byte limits without d
         };
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter([new ConverterCapabilityCodec()], $detector, new ImageConversionLimits(maxInputBytes: 7));
+        $service = new ImageConverter([new ConverterCapabilityCodec()], $detector, new ImageProcessingLimits(maxInputBytes: 7));
 
         expect($service->canConvertFile($path, 'jpeg'))->toBeFalse();
     } finally {

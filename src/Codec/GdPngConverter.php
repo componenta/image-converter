@@ -7,7 +7,7 @@ namespace Componenta\Image\Converter\Codec;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
@@ -22,7 +22,7 @@ final class GdPngConverter implements ImageConverterInterface, ImageConversionTa
     /** @throws ConversionConfigurationException */
     public function __construct(
         private readonly int $defaultCompressionLevel = 6,
-        private readonly ImageConversionLimits $limits = new ImageConversionLimits(),
+        private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
         if ($defaultCompressionLevel < 0 || $defaultCompressionLevel > 9) {
             throw new ConversionConfigurationException('PNG compression level must be between 0 and 9.');

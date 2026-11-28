@@ -56,7 +56,7 @@ file_put_contents('photo.webp', $image->content);
 
 #### `__construct()`
 
-`__construct(iterable $converters = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits())`
+`__construct(iterable $converters = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits())`
 
 Создаёт сервис с указанными обработчиками.
 
@@ -70,7 +70,7 @@ file_put_contents('photo.webp', $image->content);
 
 #### `createDefault()`
 
-`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageConversionLimits $limits = new ImageConversionLimits()): self`
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits()): self`
 
 Статическая фабрика создаёт экземпляр со всеми встроенными обработчиками, доступными в установленной сборке GD. Обычный конструктор по умолчанию создаёт пустой реестр.
 
@@ -203,7 +203,7 @@ $image = $codec->convert($source);
 | --- | --- | --- |
 | `defaultQuality` | `int` | JPEG, WebP, AVIF: качество от 0 до 100. Значения по умолчанию указаны в таблице форматов. |
 | `defaultCompressionLevel` | `int` | PNG: уровень сжатия от 0 до 9, по умолчанию 6. |
-| `limits` | `ImageConversionLimits` | Ограничения ресурсов; по умолчанию стандартные. |
+| `limits` | `ImageProcessingLimits` | Ограничения ресурсов; по умолчанию стандартные. |
 
 **Исключения:** `ConversionConfigurationException`.
 
@@ -282,7 +282,7 @@ $image = $codec->convert($source);
 
 **Исключения:** `ConversionException`.
 
-### [`ImageConversionLimits`](src/ImageConversionLimits.php)
+### [`ImageProcessingLimits`](https://github.com/componenta/image-processing/blob/main/src/ImageProcessingLimits.php)
 
 Неизменяемые ограничения ресурсов. Все значения должны быть положительными.
 
@@ -299,11 +299,11 @@ $image = $codec->convert($source);
 При ручной настройке передавайте один объект ограничений оркестратору и обработчикам:
 
 ```php
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 
-$limits = new ImageConversionLimits(maxInputBytes: 8 * 1024 * 1024);
+$limits = new ImageProcessingLimits(maxInputBytes: 8 * 1024 * 1024);
 $converter = new ImageConverter(
     [new GdWebPConverter(limits: $limits)],
     limits: $limits,
@@ -372,7 +372,7 @@ try {
 $converter = $container->get(ImageConverter::class);
 ```
 
-Зарегистрируйте `ImageConversionLimits::class` для настройки пределов стандартных фабрик и `MimeTypeDetectorInterface::class` для собственного детектора (по умолчанию `FinfoDetector`). Переопределённые обработчики сохраняют собственные настройки. Все пять вызываемых фабрик принимают `ContainerValue` из Config 4 согласно соглашению DI 6. При отсутствии привязки используются значения по умолчанию; существующая привязка проверяется по ожидаемому контракту. Недопустимая привязка (в том числе `null` или обработчик без контракта целевого формата) приводит к `Componenta\Config\Exception\InvalidContainerValueException`. Для самостоятельного `createDefault()` контейнер не требуется. В стандартной конфигурации `ImageConverterInterface` соответствует `GdWebPConverter`, а не оркестратору.
+Зарегистрируйте `ImageProcessingLimits::class` для настройки пределов стандартных фабрик и `MimeTypeDetectorInterface::class` для собственного детектора (по умолчанию `FinfoDetector`). Переопределённые обработчики сохраняют собственные настройки. Все пять вызываемых фабрик принимают `ContainerValue` из Config 4 согласно соглашению DI 6. При отсутствии привязки используются значения по умолчанию; существующая привязка проверяется по ожидаемому контракту. Недопустимая привязка (в том числе `null` или обработчик без контракта целевого формата) приводит к `Componenta\Config\Exception\InvalidContainerValueException`. Для самостоятельного `createDefault()` контейнер не требуется. В стандартной конфигурации `ImageConverterInterface` соответствует `GdWebPConverter`, а не оркестратору.
 
 ## Лицензия
 

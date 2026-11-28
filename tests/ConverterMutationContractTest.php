@@ -7,12 +7,12 @@ use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 test('bounded deterministic mutations preserve process and stream ownership', function (string $from, string $to): void {
-    $limits = new ImageConversionLimits(maxInputBytes: 262144, maxPixels: 4096, maxWidth: 64, maxHeight: 64, maxOutputBytes: 262144);
+    $limits = new ImageProcessingLimits(maxInputBytes: 262144, maxPixels: 4096, maxWidth: 64, maxHeight: 64, maxOutputBytes: 262144);
     $codec = match ($to) {
         'jpeg' => new GdJpegConverter(limits: $limits),
         'png' => new GdPngConverter(limits: $limits),

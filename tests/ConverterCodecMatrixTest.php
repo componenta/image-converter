@@ -9,7 +9,7 @@ use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
@@ -125,7 +125,7 @@ test('advertised format pairs handle both endpoints of their encoding options', 
 
 test('all built-in encoders enforce output limits at the native boundary', function (string $targetFormat): void {
     $sourceFormat = $targetFormat === 'png' ? 'jpeg' : 'png';
-    $limits = new ImageConversionLimits(maxOutputBytes: 1);
+    $limits = new ImageProcessingLimits(maxOutputBytes: 1);
     $codec = match ($targetFormat) {
         'jpeg' => new GdJpegConverter(limits: $limits),
         'png' => new GdPngConverter(limits: $limits),

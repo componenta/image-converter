@@ -9,7 +9,7 @@ use Componenta\Detector\ConfigProvider as DetectorProvider;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\{GdAvifConverter, GdJpegConverter, GdPngConverter, GdWebPConverter};
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ConfigProvider;
 use Componenta\Image\Converter\ImageConverterInterface;
@@ -53,7 +53,7 @@ $override = new class($detector, $replacement) extends \Componenta\Config\Config
     public function __construct(private MimeTypeDetectorInterface $detector, private ImageConverterInterface $codec) {}
     protected function getServices(): array
     {
-        return ['test.detector' => $this->detector, ImageConversionLimits::class => new ImageConversionLimits(maxInputBytes: 5)];
+        return ['test.detector' => $this->detector, ImageProcessingLimits::class => new ImageProcessingLimits(maxInputBytes: 5)];
     }
     protected function getAliases(): array { return [MimeTypeDetectorInterface::class => 'test.detector']; }
     protected function getFactories(): array { return [GdJpegConverter::class => fn() => $this->codec]; }

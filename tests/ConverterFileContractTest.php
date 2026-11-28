@@ -14,7 +14,7 @@ use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConverter;
@@ -58,7 +58,7 @@ test('file conversion uses the same format detection, options and bytes as ordin
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $path = converterFileFixture($source);
     try {
-        $limits = new ImageConversionLimits(maxInputBytes: strlen($source));
+        $limits = new ImageProcessingLimits(maxInputBytes: strlen($source));
         $service = new ImageConverter([new GdJpegConverter(limits: $limits)], new FinfoDetector(), $limits);
         $options = new ImageConversionOptions(quality: 92);
         $expected = $service->convert($source, 'image/jpeg', $options);
@@ -99,7 +99,7 @@ test('file conversion passes one exact bounded byte snapshot to detection and cu
                 return new ConvertedImage('result', 'image/webp', 'webp');
             }
         };
-        $service = new ImageConverter([$codec], $detector, new ImageConversionLimits(maxInputBytes: $size));
+        $service = new ImageConverter([$codec], $detector, new ImageProcessingLimits(maxInputBytes: $size));
         expect($service->convertFile($path, 'webp', $options)->content)->toBe('result');
     } finally {
         unlink($path);
@@ -111,7 +111,7 @@ test('file input limits are enforced before detection', function (): void {
     try {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageConverter([new GdJpegConverter()], $detector, new ImageConversionLimits(maxInputBytes: 65536));
+        $service = new ImageConverter([new GdJpegConverter()], $detector, new ImageProcessingLimits(maxInputBytes: 65536));
         expectConverterDomainFailure(fn() => $service->convertFile($path, 'jpeg'), 'input byte limit');
         expect(filesize($path))->toBe(65537);
     } finally {
@@ -214,7 +214,7 @@ test('file conversion enforces codec geometry and output limits', function (): v
     $image = imagecreatetruecolor(3, 2);
     $path = converterFileFixture(ImageFixtureEncoder::capture(static fn(): bool => imagepng($image)));
     try {
-        foreach ([new ImageConversionLimits(maxPixels: 5), new ImageConversionLimits(maxOutputBytes: 1)] as $limits) {
+        foreach ([new ImageProcessingLimits(maxPixels: 5), new ImageProcessingLimits(maxOutputBytes: 1)] as $limits) {
             $service = new ImageConverter([new GdJpegConverter(limits: $limits)], new FinfoDetector(), $limits);
             expectConverterDomainFailure(fn() => $service->convertFile($path, 'jpeg'));
         }

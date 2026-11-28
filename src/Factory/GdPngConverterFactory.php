@@ -7,7 +7,7 @@ namespace Componenta\Image\Converter\Factory;
 use Componenta\Config\ContainerValue;
 use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Image\Converter\Codec\GdPngConverter;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Psr\Container\ContainerExceptionInterface;
 
 final readonly class GdPngConverterFactory
@@ -18,8 +18,8 @@ final readonly class GdPngConverterFactory
      */
     public function __invoke(ContainerValue $container): GdPngConverter
     {
-        $limits = $container->find(ImageConversionLimits::class, type: ImageConversionLimits::class)
-            ?? new ImageConversionLimits();
+        $limits = $container->find(ImageProcessingLimits::class, type: ImageProcessingLimits::class)
+            ?? new ImageProcessingLimits();
 
         return new GdPngConverter(limits: $limits);
     }

@@ -37,3 +37,5 @@
 - Container factories now accept `Componenta\Config\ContainerValue` instead of a raw PSR-11 container. Service IDs and class-name registrations are unchanged. For direct factory calls, supply a `ContainerValue` with the actual container and configuration; otherwise use normal service resolution or `createDefault()`. Invalid configured dependencies now raise `InvalidContainerValueException` instead of a PHP type error.
 
 - Stream reading uses `componenta/stream-reader:^1.0` with the same ownership and size-limit policy. The conversion and stream failure contracts remain separate. A stream returning more bytes than requested is a stream contract violation, not a valid oversized input.
+
+- Use `Componenta\Image\Processing\ImageProcessingLimits` in place of the former package-specific limits class, including the DI service ID. Invalid limits throw `InvalidArgumentException`.

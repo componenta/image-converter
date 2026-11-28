@@ -7,11 +7,10 @@ namespace Componenta\Image\Converter\Internal;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\Exception\ImageProcessingException;
 use Componenta\Image\Gd\GdEncodingOptions;
 use Componenta\Image\Gd\GdProcessor as SharedProcessor;
-use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\MimeTypeAliases;
 use Psr\Http\Message\StreamInterface;
@@ -38,7 +37,7 @@ final class GdProcessor
         array $allowed,
         string $target,
         int $quality,
-        ImageConversionLimits $limits,
+        ImageProcessingLimits $limits,
         ?int $avifSpeed = null,
     ): string {
         $raw = SourceReader::read($source, $limits->maxInputBytes);
@@ -54,13 +53,7 @@ final class GdProcessor
                     ),
                     $allowed,
                 ),
-                new ImageProcessingLimits(
-                    $limits->maxInputBytes,
-                    $limits->maxPixels,
-                    $limits->maxWidth,
-                    $limits->maxHeight,
-                    $limits->maxOutputBytes,
-                ),
+                $limits,
             );
         } catch (ImageProcessingException $error) {
             throw new ConversionException($error->getMessage(), previous: $error->getPrevious() ?? $error);

@@ -10,11 +10,10 @@ use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
-use Componenta\Image\Converter\ImageConversionLimits;
 
 test('invalid codec and resource configuration implements the domain contract', function (): void {
     foreach ([
-        fn() => new ImageConversionLimits(maxPixels: 0),
+
         fn() => new GdJpegConverter(defaultQuality: -1),
         fn() => new GdWebPConverter(defaultQuality: 101),
         fn() => new GdAvifConverter(defaultQuality: -1),
@@ -30,4 +29,8 @@ test('invalid codec and resource configuration implements the domain contract', 
             expect($error)->not->toBeInstanceOf(ConversionStreamExceptionInterface::class);
         }
     }
+});
+
+test('shared resource limits reject invalid configuration', function (): void {
+    expect(fn() => new \Componenta\Image\Processing\ImageProcessingLimits(maxPixels: 0))->toThrow(InvalidArgumentException::class);
 });

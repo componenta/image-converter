@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 
@@ -74,7 +74,7 @@ test('all EXIF orientations preserve visual corner positions', function (int $or
 ])->with(['without XMP' => 'none', 'XMP before EXIF' => 'before', 'XMP after EXIF' => 'after']);
 
 test('rotation is subject to both dimension limits', function (): void {
-    $codec = new GdPngConverter(limits: new ImageConversionLimits(maxHeight: 30));
+    $codec = new GdPngConverter(limits: new ImageProcessingLimits(maxHeight: 30));
     expect(fn() => $codec->convert(converterOrientationFixture(6, true)))
         ->toThrow(ConversionException::class, 'Oriented image dimensions');
 });

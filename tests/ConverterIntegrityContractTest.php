@@ -6,7 +6,7 @@ use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
@@ -141,7 +141,7 @@ test('AVIF with a compatible avif brand and no movie box remains supported', fun
 
 test('exact byte and geometry limits work with seekable streams', function (): void {
     $source = converterIntegrityFixture('png');
-    $codec = new GdJpegConverter(limits: new ImageConversionLimits(
+    $codec = new GdJpegConverter(limits: new ImageProcessingLimits(
         maxInputBytes: strlen($source),
         maxPixels: 512,
         maxWidth: 32,
@@ -156,6 +156,6 @@ test('exact byte and geometry limits work with seekable streams', function (): v
 
 test('one pixel over the area limit is rejected before decoding', function (): void {
     $source = converterIntegrityFixture('png');
-    $codec = new GdJpegConverter(limits: new ImageConversionLimits(maxPixels: 511));
+    $codec = new GdJpegConverter(limits: new ImageProcessingLimits(maxPixels: 511));
     expect(fn() => $codec->convert($source))->toThrow(ConversionException::class, 'dimensions exceed');
 });

@@ -8,7 +8,7 @@ use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdAvifConverter;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Config\ContainerValue;
@@ -23,7 +23,7 @@ final class DefaultCodecs
      * @throws ContainerExceptionInterface If a supplied container cannot resolve a codec.
      * @throws InvalidContainerValueException If a configured codec has the wrong type.
      */
-    public static function create(ImageConversionLimits $limits, ?ContainerValue $container = null): array
+    public static function create(ImageProcessingLimits $limits, ?ContainerValue $container = null): array
     {
         $codecs = [];
         foreach ([

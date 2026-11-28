@@ -10,7 +10,7 @@ use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\Exception\DetectorConfigurationException;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\ImageConverter;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Internal\DefaultCodecs;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Psr\Container\ContainerExceptionInterface;
@@ -27,8 +27,8 @@ final readonly class ImageConverterFactory
     {
         $detector = $container->find(MimeTypeDetectorInterface::class, type: MimeTypeDetectorInterface::class)
             ?? new FinfoDetector();
-        $limits = $container->find(ImageConversionLimits::class, type: ImageConversionLimits::class)
-            ?? new ImageConversionLimits();
+        $limits = $container->find(ImageProcessingLimits::class, type: ImageProcessingLimits::class)
+            ?? new ImageProcessingLimits();
 
         return new ImageConverter(
             converters: DefaultCodecs::create($limits, $container),

@@ -11,7 +11,7 @@ use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Factory\ImageConverterFactory;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
@@ -66,7 +66,7 @@ test('static factory forwards the supplied detector and shared limits', function
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->exactly(2))->method('detectMimeType')->with($source)->willReturn(new MimeType('image/png'));
-    $limits = new ImageConversionLimits(maxPixels: 5);
+    $limits = new ImageProcessingLimits(maxPixels: 5);
     $service = ImageConverter::createDefault(detector: $detector, limits: $limits);
     expect($service->canConvert($source, 'jpeg'))->toBeTrue();
     expect(fn() => $service->convert($source, 'jpeg'))->toThrow(ConversionException::class, 'dimensions exceed');
@@ -75,7 +75,7 @@ test('static factory forwards the supplied detector and shared limits', function
 test('positional constructor accepts codecs then detector and limits', function (): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->once())->method('detectMimeType')->with('bytes')->willReturn(new MimeType('image/png'));
-    $service = new ImageConverter([new GdJpegConverter()], $detector, new ImageConversionLimits(maxInputBytes: 5));
+    $service = new ImageConverter([new GdJpegConverter()], $detector, new ImageProcessingLimits(maxInputBytes: 5));
     expect($service->canConvert('bytes', 'jpeg'))->toBe((new GdJpegConverter())->supports('image/png'));
     expect($service->canConvert('longer', 'jpeg'))->toBeFalse();
 });

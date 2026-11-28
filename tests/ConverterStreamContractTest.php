@@ -12,7 +12,7 @@ use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 
@@ -40,7 +40,7 @@ final class ConverterStreamContractTest extends TestCase
     public function testByteLimitIsEnforcedAndPositionRestoredOnFailure(): void
     {
         $stream = $this->stream('too-large', true, 2);
-        $service = $this->service('unused', new ImageConversionLimits(maxInputBytes: 3));
+        $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
         self::assertFalse($service->canConvert($stream, 'webp'));
         try {
             $service->convert($stream, 'webp');
@@ -53,12 +53,12 @@ final class ConverterStreamContractTest extends TestCase
 
     public function testOversizedStringIsRejectedBeforeDetection(): void
     {
-        $service = $this->service('unused', new ImageConversionLimits(maxInputBytes: 3));
+        $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
         $this->expectException(ConversionException::class);
         $service->convert('too-large', 'webp');
     }
 
-    private function service(string $expected, ImageConversionLimits $limits = new ImageConversionLimits()): ImageConverter
+    private function service(string $expected, ImageProcessingLimits $limits = new ImageProcessingLimits()): ImageConverter
     {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->method('detectMimeType')->willReturnCallback(

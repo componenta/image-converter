@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Image\Converter\Tests;
 
 use Componenta\Image\Converter\Exception\ConversionException;
-use Componenta\Image\Converter\ImageConversionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
@@ -23,14 +23,14 @@ final class ConverterGdSafetyTest extends TestCase
 
     public function testDirectCodecEnforcesDimensionLimit(): void
     {
-        $codec = new GdJpegConverter(limits: new ImageConversionLimits(maxPixels: 3));
+        $codec = new GdJpegConverter(limits: new ImageProcessingLimits(maxPixels: 3));
         $this->expectException(ConversionException::class);
         $codec->convert($this->png());
     }
 
     public function testDirectCodecEnforcesByteLimit(): void
     {
-        $codec = new GdJpegConverter(limits: new ImageConversionLimits(maxInputBytes: 3));
+        $codec = new GdJpegConverter(limits: new ImageProcessingLimits(maxInputBytes: 3));
         $this->expectException(ConversionException::class);
         $codec->convert($this->png());
     }
@@ -53,7 +53,7 @@ final class ConverterGdSafetyTest extends TestCase
             echo 'caller';
             $level = ob_get_level();
             try {
-                (new GdJpegConverter(limits: new ImageConversionLimits(maxOutputBytes: 1)))->convert($raw);
+                (new GdJpegConverter(limits: new ImageProcessingLimits(maxOutputBytes: 1)))->convert($raw);
                 self::fail('Expected encoding failure.');
             } catch (ConversionException $error) {
                 self::assertStringContainsString('output byte limit', $error->getMessage());

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter;
 
+use Componenta\Image\Processing\ImageProcessingLimits;
+
 use Componenta\Image\Converter\Exception\ConversionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionFileExceptionInterface;
@@ -45,13 +47,13 @@ final class ImageConverter
 
     /**
      * @param iterable<ImageConverterInterface&ImageConversionTargetProviderInterface> $converters
-     * @param ImageConversionLimits $limits Byte limits for the orchestrator; configure each codec's own geometry and byte limits.
+     * @param ImageProcessingLimits $limits Byte limits for the orchestrator; configure each codec's own geometry and byte limits.
      * @throws ConversionConfigurationException
      */
     public function __construct(
         iterable $converters = [],
         private readonly MimeTypeDetectorInterface $detector = new FinfoDetector(),
-        private readonly ImageConversionLimits $limits = new ImageConversionLimits(),
+        private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
         foreach ($converters as $converter) {
             $this->addConverter($converter);
@@ -64,7 +66,7 @@ final class ImageConverter
      */
     public static function createDefault(
         MimeTypeDetectorInterface $detector = new FinfoDetector(),
-        ImageConversionLimits $limits = new ImageConversionLimits(),
+        ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ): self {
         return new self(DefaultCodecs::create($limits), $detector, $limits);
     }
