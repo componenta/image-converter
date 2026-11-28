@@ -39,3 +39,5 @@
 - Stream reading uses `componenta/stream-reader:^1.0` with the same ownership and size-limit policy. The conversion and stream failure contracts remain separate. A stream returning more bytes than requested is a stream contract violation, not a valid oversized input.
 
 - Use `Componenta\Image\Processing\ImageProcessingLimits` in place of the former package-specific limits class, including the DI service ID. Invalid limits throw `InvalidArgumentException`.
+
+- The default DI provider no longer aliases `ImageConverterInterface` to WebP. Resolve `ImageConverter` or register an explicit fixed-format codec binding.

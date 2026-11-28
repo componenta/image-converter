@@ -27,10 +27,4 @@ class ConfigProvider extends \Componenta\Config\ConfigProvider
         ];
     }
 
-    protected function getAliases(): array
-    {
-        return [
-            ImageConverterInterface::class => GdWebPConverter::class,
-        ];
-    }
 }

@@ -25,8 +25,8 @@ $container = (new ContainerFactory())->create($composition->config, $composition
 $service = $container->get(ImageConverter::class);
 if (!$service instanceof ImageConverter || $container->make(ImageConverter::class) === $service
     || $container->get(ImageConverter::class) !== $service
-    || $container->get(ImageConverterInterface::class) !== $container->get(GdWebPConverter::class)) {
-    throw new RuntimeException('DI 6 must resolve shared and fresh converter services and preserve the default alias.');
+    || $container->has(ImageConverterInterface::class)) {
+    throw new RuntimeException('DI 6 must resolve shared and fresh converter services without an implicit format alias.');
 }
 foreach ([GdAvifConverter::class, GdJpegConverter::class, GdPngConverter::class, GdWebPConverter::class] as $codec) {
     if (!$container->get($codec) instanceof $codec) {
