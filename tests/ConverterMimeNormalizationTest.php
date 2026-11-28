@@ -14,3 +14,9 @@ test('source MIME normalization preserves case and horizontal whitespace but not
         }
     }
 });
+
+test('JPEG aliases share one source capability and format policy', function (): void {
+    $codec = new GdPngConverter();
+    expect($codec->supports('image/jpg'))->toBe($codec->supports('image/jpeg'));
+    expect($codec->supports('image/pjpeg'))->toBe($codec->supports('image/jpeg'));
+});

@@ -9,6 +9,7 @@ use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Detector\Ext;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeMap;
+use Componenta\Image\Processing\MimeTypeAliases;
 
 /** Image bytes with validated, normalized format metadata. */
 final class ConvertedImage
@@ -28,7 +29,7 @@ final class ConvertedImage
             || str_contains($mimeType, ';') || !$mime->parameters->isEmpty() || $ext === null || str_starts_with($extension, '.')) {
             throw new ConversionException('Invalid image result metadata or empty content.');
         }
-        $extensions = MimeMap::getDefaultMap()[$mime->value] ?? [];
+        $extensions = MimeMap::getDefaultMap()[MimeTypeAliases::normalize($mime->value)] ?? [];
         if ($extensions !== [] && !in_array($ext->value, $extensions, true)) {
             throw new ConversionException('Image result extension does not match its MIME type.');
         }

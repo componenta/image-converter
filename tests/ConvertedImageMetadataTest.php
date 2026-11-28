@@ -37,6 +37,9 @@ test('known image types reject extensions that contradict the MIME catalog', fun
     ['image/png', 'png.php'],
     ['image/jpeg', 'webp'],
     ['image/pjpeg', 'png'],
+    ['image/jpg', 'png'],
+    ['image/jpg', 'php'],
+    ['image/jpg', 'jpg.php'],
     ['image/x-png', 'jpeg'],
     ['image/avif', 'heic'],
     ['image/webp', 'php'],
@@ -49,6 +52,7 @@ test('known aliases and unmapped custom image types retain valid extensions', fu
 })->with([
     ['image/jpeg', 'JPE', 'jpe'],
     ['image/pjpeg', 'jpeg', 'jpeg'],
+    ['image/jpg', 'JPG', 'jpg'],
     ['image/x-png', 'PNG', 'png'],
     ['image/tiff', 'tif', 'tif'],
     ['image/x-componenta-test-format', 'ctf', 'ctf'],

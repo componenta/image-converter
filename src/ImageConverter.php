@@ -281,7 +281,7 @@ final class ImageConverter
         if (!$isMime && str_starts_with($name, '.') && !str_contains($name, '/')) {
             $name = substr($name, 1);
         }
-        $mime = MimeTypeAliases::normalize('image/' . ($name === 'jpg' ? 'jpeg' : $name));
+        $mime = MimeTypeAliases::normalize('image/' . $name);
 
         return $isMime ? $mime : substr($mime, 6);
     }

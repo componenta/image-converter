@@ -12,8 +12,8 @@ pin() {
     git -C "$directory" checkout -q --detach FETCH_HEAD
     test "$(git -C "$directory" rev-parse HEAD)" = "$revision"
 }
-pin image-processing 143c4936d66c2e3100f736a6b131fe8574cfd4c9
-pin gd-image-processor 2bea79841bd8442cd2a110a4ea81b7603631f295
+pin image-processing 9409be820da83ff2df9bc4ea07b8f1b1d904afde
+pin gd-image-processor ac9123b0b37c5dfc33d2deb56c33cd4618251c44
 pin file-reader 9f59d162ea56aad5a13c696ecb82d28dea6db148
 pin resource-stream-reader f4d885bd7e58967e816959b69d9ff9b874f526b5
 pin stream-reader a1ec0bc9cba4afdee9ad0592f5e663b399846736
