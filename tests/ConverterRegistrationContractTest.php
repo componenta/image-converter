@@ -93,7 +93,7 @@ test('invalid canonical declarations are rejected atomically', function (string 
     $service = registrationService();
     expect(fn() => $service->addConverter(new RegistrationCodec($mime, ['valid-alias'])))->toThrow(InvalidArgumentException::class);
     expect($service->canConvert('source', 'valid-alias'))->toBeFalse();
-})->with(['', 'image/', 'image/*', 'webp', 'text/plain', 'image/png; charset=utf-8', 'image/png; name=""', 'image/png; 123=0']);
+})->with(['', 'image/', 'image/*', 'webp', 'text/plain', 'image/png; charset=utf-8', 'image/png; name=""', 'image/png; 123=0', 'image/png;', 'image/png; ;']);
 
 test('invalid aliases cannot publish the canonical format or preceding valid aliases', function (array $aliases): void {
     $service = registrationService();

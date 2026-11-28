@@ -25,7 +25,7 @@ final class ConvertedImage
         $mime = MimeType::tryCreate($mimeType);
         $ext = Ext::tryCreate($extension);
         if ($content === '' || $mime === null || !$mime->isImage()
-            || !$mime->parameters->isEmpty() || $ext === null || str_starts_with($extension, '.')) {
+            || str_contains($mimeType, ';') || !$mime->parameters->isEmpty() || $ext === null || str_starts_with($extension, '.')) {
             throw new ConversionException('Invalid image result metadata or empty content.');
         }
         $extensions = MimeMap::getDefaultMap()[$mime->value] ?? [];

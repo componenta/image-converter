@@ -19,6 +19,8 @@ test('image results reject empty bytes and malformed metadata', function (string
     ['bytes', 'text/plain', 'png'],
     ['bytes', 'image/*', 'png'],
     ['bytes', 'image/png; charset=utf-8', 'png'],
+    ['bytes', 'image/png;', 'png'],
+    ['bytes', 'image/png; ;', 'png'],
     ['bytes', 'image/png', ''],
     ['bytes', 'image/png', '.png'],
     ['bytes', 'image/png', '../png'],
