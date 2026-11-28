@@ -404,3 +404,33 @@ try {
     }
 }
 echo "BMP uncompressed palette guard passed through conversion facade.", PHP_EOL;
+
+
+// Indexed BMP V4/V5 must use their real palette rather than the additional
+// color metadata that GD 2.3.x mistakes for palette entries.
+foreach ([108, 124] as $headerSize) {
+    $palette = "\x11\x22\x33\0\0\0\xff\0";
+    $row = "\0\x01\0\x01\0\0\0\0";
+    $pixels = $row . $row;
+    $offset = 14 + $headerSize + strlen($palette);
+    $extended = 'BM' . pack('VvvV', $offset + strlen($pixels), 0, 0, $offset)
+        . pack('V3v2V6', $headerSize, 5, 2, 1, 8, 0, strlen($pixels), 0, 0, 2, 0)
+        . str_repeat("\x99", $headerSize - 40) . $palette . $pixels;
+    $referenceOffset = 54 + strlen($palette);
+    $reference = 'BM' . pack('VvvV', $referenceOffset + strlen($pixels), 0, 0, $referenceOffset)
+        . pack('V3v2V6', 40, 5, 2, 1, 8, 0, strlen($pixels), 0, 0, 2, 0)
+        . $palette . $pixels;
+    foreach (['png', 'webp'] as $target) {
+        $actual = $converter->convert($extended, $target);
+        $expected = $converter->convert($reference, $target);
+        if ($actual->content !== $expected->content) {
+            throw new RuntimeException('Extended BMP palette conversion differs from the compatible V3 raster.');
+        }
+        $compressed = $compressor->compress($actual->content);
+        $decoded = imagecreatefromstring($compressed->content);
+        if ($decoded === false || imagesx($decoded) !== 5 || imagesy($decoded) !== 2) {
+            throw new RuntimeException('Extended BMP pipeline produced an invalid image.');
+        }
+    }
+}
+echo "Indexed Windows V4/V5 BMP conversion and subsequent compression passed.", PHP_EOL;

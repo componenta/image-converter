@@ -13,7 +13,7 @@ pin() {
     test "$(git -C "$directory" rev-parse HEAD)" = "$revision"
 }
 pin image-processing 9409be820da83ff2df9bc4ea07b8f1b1d904afde
-pin gd-image-processor 19f362740ac27c1892c98959e1ab35e3ea9f0cde
+pin gd-image-processor c947051350b6a3bd93aabb51cbf79d7ee6c009c4
 pin file-reader 9f59d162ea56aad5a13c696ecb82d28dea6db148
 pin resource-stream-reader f4d885bd7e58967e816959b69d9ff9b874f526b5
 pin stream-reader a1ec0bc9cba4afdee9ad0592f5e663b399846736
