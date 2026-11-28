@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve real commit manifests rather than dev-main#SHA, which can use
+# dependency metadata from the current branch head.
+dependencies="$(mktemp -d)"
+pin() {
+    local package="$1" revision="$2" directory="$dependencies/$1"
+    git init -q "$directory"
+    git -C "$directory" remote add origin "https://github.com/componenta/$package.git"
+    git -C "$directory" fetch --quiet --depth=1 --no-tags origin "$revision"
+    git -C "$directory" checkout -q --detach FETCH_HEAD
+    test "$(git -C "$directory" rev-parse HEAD)" = "$revision"
+}
+pin image-processing 143c4936d66c2e3100f736a6b131fe8574cfd4c9
+pin gd-image-processor 61a1eb978a5573e899d199988cd10fbf6b3ed0d2
+pin file-reader 9f59d162ea56aad5a13c696ecb82d28dea6db148
+pin resource-stream-reader f4d885bd7e58967e816959b69d9ff9b874f526b5
+pin stream-reader a1ec0bc9cba4afdee9ad0592f5e663b399846736
+pin mimetype-detector c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be
+
+php -r '
+    $path = "composer.json";
+    $manifest = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+    $repositories = [];
+    foreach ([
+        "image-processing" => "1.0.0",
+        "gd-image-processor" => "1.0.0",
+        "file-reader" => "1.0.0",
+        "resource-stream-reader" => "1.0.0",
+        "stream-reader" => "1.0.0",
+        "mimetype-detector" => "3.0.0",
+    ] as $name => $version) {
+        $repositories[] = [
+            "type" => "path",
+            "url" => $argv[1] . "/" . $name,
+            "options" => ["symlink" => true, "versions" => ["componenta/" . $name => $version]],
+        ];
+    }
+    $manifest["repositories"] = [...$repositories, ...($manifest["repositories"] ?? [])];
+    $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
+    if (file_put_contents($path, $json) !== strlen($json)) {
+        throw new RuntimeException("Unable to prepare pinned dependencies.");
+    }
+' "$dependencies"

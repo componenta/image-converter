@@ -27,13 +27,7 @@ jobs:
       - run: composer validate --strict
       - name: Select unpublished shared dependencies
         if: github.ref == 'refs/heads/refactor/image-processing-v2' || github.head_ref == 'refactor/image-processing-v2'
-        run: |
-          composer config repositories.image-processing vcs https://github.com/componenta/image-processing
-          composer config repositories.gd-image-processor vcs https://github.com/componenta/gd-image-processor
-          composer config repositories.file-reader vcs https://github.com/componenta/file-reader
-          composer config repositories.stream-reader vcs https://github.com/componenta/stream-reader
-          composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/image-processing:dev-main#143c4936d66c2e3100f736a6b131fe8574cfd4c9 as 1.0.0' 'componenta/gd-image-processor:dev-main#61a1eb978a5573e899d199988cd10fbf6b3ed0d2 as 1.0.0' 'componenta/file-reader:dev-main#0d1f6f2144717777f4af181ed81e758fc0acf3ff' 'componenta/stream-reader:dev-main#a1ec0bc9cba4afdee9ad0592f5e663b399846736' 'componenta/mimetype-detector:dev-main#c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be'
+        run: bash tests/integration/prepare-dependencies.sh
       - run: composer install --no-interaction --prefer-dist
       - run: find src tests benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer check
