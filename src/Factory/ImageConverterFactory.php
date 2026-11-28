@@ -4,29 +4,31 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter\Factory;
 
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Detector\FinfoDetector;
+use Componenta\Detector\Exception\DetectorConfigurationException;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\Internal\DefaultCodecs;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\ContainerInterface;
 
 final readonly class ImageConverterFactory
 {
     /**
      * @throws ConversionConfigurationException
      * @throws ContainerExceptionInterface
+     * @throws InvalidContainerValueException
+     * @throws DetectorConfigurationException
      */
-    public function __invoke(ContainerInterface $container): ImageConverter
+    public function __invoke(ContainerValue $container): ImageConverter
     {
-        $detector = $container->has(MimeTypeDetectorInterface::class)
-            ? $container->get(MimeTypeDetectorInterface::class)
-            : new FinfoDetector();
-        $limits = $container->has(ImageConversionLimits::class)
-            ? $container->get(ImageConversionLimits::class)
-            : new ImageConversionLimits();
+        $detector = $container->find(MimeTypeDetectorInterface::class, type: MimeTypeDetectorInterface::class)
+            ?? new FinfoDetector();
+        $limits = $container->find(ImageConversionLimits::class, type: ImageConversionLimits::class)
+            ?? new ImageConversionLimits();
 
         return new ImageConverter(
             converters: DefaultCodecs::create($limits, $container),

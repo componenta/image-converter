@@ -16,6 +16,9 @@ use Componenta\Image\Compressor\ImageCompressorConfigProvider;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConverter;
 use Psr\Container\ContainerInterface;
+use Componenta\Config\Config;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Environment;
 
 if (!isset($argv[1])) {
     throw new RuntimeException('Pass the consumer autoload path.');
@@ -67,8 +70,9 @@ if (!is_string($png) || $png === '') {
     throw new RuntimeException('Empty fixture.');
 }
 
-$converter = (new ImageConverterFactory())($container);
-$compressor = (new ImageCompressorFactory())($container);
+$context = new ContainerValue($container, new Config([], new Environment([])));
+$converter = (new ImageConverterFactory())($context);
+$compressor = (new ImageCompressorFactory())($context);
 
 // Confirm that the public discovery contract reflects the actual factory registry.
 $expectedTargets = ['image/webp', 'image/jpeg', 'image/png', 'image/avif'];

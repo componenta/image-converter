@@ -367,7 +367,7 @@ try {
 $converter = $container->get(ImageConverter::class);
 ```
 
-Зарегистрируйте `ImageConversionLimits::class` для настройки пределов стандартных фабрик и `MimeTypeDetectorInterface::class` для собственного детектора (по умолчанию `FinfoDetector`). Переопределённые обработчики сохраняют собственные настройки. В стандартной конфигурации `ImageConverterInterface` соответствует `GdWebPConverter`, а не оркестратору.
+Зарегистрируйте `ImageConversionLimits::class` для настройки пределов стандартных фабрик и `MimeTypeDetectorInterface::class` для собственного детектора (по умолчанию `FinfoDetector`). Переопределённые обработчики сохраняют собственные настройки. Все пять вызываемых фабрик принимают `ContainerValue` из Config 4 согласно соглашению DI 6. При отсутствии привязки используются значения по умолчанию; существующая привязка проверяется по ожидаемому контракту. Недопустимая привязка (в том числе `null` или обработчик без контракта целевого формата) приводит к `Componenta\Config\Exception\InvalidContainerValueException`. Для самостоятельного `createDefault()` контейнер не требуется. В стандартной конфигурации `ImageConverterInterface` соответствует `GdWebPConverter`, а не оркестратору.
 
 ## Лицензия
 

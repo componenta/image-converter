@@ -33,3 +33,5 @@
 - `ImageConverter::$targetMimeTypes` exposes registered canonical target MIME types (unique, ordered, read-only); it does not probe codec availability.
 
 - WebP still-image validation also rejects multiple image bitstreams, duplicate or misplaced extended headers, and animation frame chunks even when the animation flag is clear. Unflagged animation control metadata alone remains accepted.
+
+- Container factories now accept `Componenta\Config\ContainerValue` instead of a raw PSR-11 container. Service IDs and class-name registrations are unchanged. For direct factory calls, supply a `ContainerValue` with the actual container and configuration; otherwise use normal service resolution or `createDefault()`. Invalid configured dependencies now raise `InvalidContainerValueException` instead of a PHP type error.

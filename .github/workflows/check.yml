@@ -30,7 +30,7 @@ jobs:
         run: |
           composer config repositories.file-reader vcs https://github.com/componenta/file-reader
           composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
-          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#d226a3d3196bca882c0e408f07bf3e916f05434b' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#87cf417f356b5fd650c6897e49be241e086a4ee3'
+          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#d226a3d3196bca882c0e408f07bf3e916f05434b' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#87ffb45a222a7ee5ea6839c0d0e5aa9a3df76dc8'
       - run: composer install --no-interaction --prefer-dist
       - run: find src tests benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer check
@@ -47,3 +47,8 @@ jobs:
       - name: PHPBench smoke
         if: matrix.php == '8.4'
         run: composer bench -- --variant=jpeg-webp-1000x1000-bytes --iterations=1 --revs=1
+      - name: Verify DI 6 factory integration
+        if: matrix.php == '8.5'
+        run: |
+          composer require --dev --no-interaction --prefer-dist --with-all-dependencies 'componenta/di:dev-main#e203077d12048936f078d37d1cf3badd661e1716'
+          php tests/integration/di-factories.php vendor/autoload.php

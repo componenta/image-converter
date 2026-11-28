@@ -367,7 +367,7 @@ The `Componenta\Image\Converter\ConfigProvider` config provider registers `Image
 $converter = $container->get(ImageConverter::class);
 ```
 
-Register `ImageConversionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. The default configuration aliases `ImageConverterInterface` to `GdWebPConverter`, not the orchestrator.
+Register `ImageConversionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. All five invokable container factories accept Config 4's `ContainerValue`, compatible with the DI 6 factory ABI. Missing bindings use defaults; present bindings are checked against the expected contract, and invalid bindings (including `null` or a codec without a target provider) raise `Componenta\Config\Exception\InvalidContainerValueException`. The standalone `createDefault()` method does not require a container. The default configuration aliases `ImageConverterInterface` to `GdWebPConverter`, not the orchestrator.
 
 ## License
 

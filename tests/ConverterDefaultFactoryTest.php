@@ -19,6 +19,9 @@ use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Container\ContainerInterface;
+use Componenta\Config\Config;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Environment;
 
 test('empty construction uses no registered codecs and positional codecs use the default detector', function (): void {
     $image = imagecreatetruecolor(8, 8);
@@ -36,7 +39,7 @@ test('default factory registers exactly the available built-in codecs and matche
     $service = ImageConverter::createDefault();
     $container = $this->createStub(ContainerInterface::class);
     $container->method('has')->willReturn(false);
-    $fromContainer = (new ImageConverterFactory())($container);
+    $fromContainer = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $codecs = [
         'image/webp' => new GdWebPConverter(),
         'image/jpeg' => new GdJpegConverter(),
@@ -95,7 +98,7 @@ test('container factory preserves a custom replacement even when it supports a d
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->willReturnCallback(static fn(string $id): bool => $id === GdJpegConverter::class);
     $container->expects($this->once())->method('get')->with(GdJpegConverter::class)->willReturn($replacement);
-    $service = (new ImageConverterFactory())($container);
+    $service = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
 
     expect($service->canConvertFormat('image/gif', 'jpeg'))->toBeTrue();
     expect($service->canConvertFormat('image/gif', 'custom-jpeg'))->toBeTrue();

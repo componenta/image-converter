@@ -11,7 +11,8 @@ use Componenta\Image\Converter\Codec\GdAvifConverter;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
-use Psr\Container\ContainerInterface;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Exception\InvalidContainerValueException;
 use Psr\Container\ContainerExceptionInterface;
 
 /** @internal Default codec composition shared by both factory entry points. */
@@ -20,8 +21,9 @@ final class DefaultCodecs
     /**
      * @return list<ImageConverterInterface&ImageConversionTargetProviderInterface>
      * @throws ContainerExceptionInterface If a supplied container cannot resolve a codec.
+     * @throws InvalidContainerValueException If a configured codec has the wrong type.
      */
-    public static function create(ImageConversionLimits $limits, ?ContainerInterface $container = null): array
+    public static function create(ImageConversionLimits $limits, ?ContainerValue $container = null): array
     {
         $codecs = [];
         foreach ([
@@ -31,11 +33,11 @@ final class DefaultCodecs
             GdAvifConverter::class,
         ] as $class) {
             $codec = $container !== null && $container->has($class)
-                ? $container->get($class)
+                ? $container->get($class, ImageConverterInterface::class)
                 : new $class(limits: $limits);
 
-            if (!$codec instanceof ImageConverterInterface || !$codec instanceof ImageConversionTargetProviderInterface) {
-                throw new \TypeError('Invalid configured image converter: ' . $class);
+            if (!$codec instanceof ImageConversionTargetProviderInterface) {
+                throw InvalidContainerValueException::forService($class, ImageConversionTargetProviderInterface::class, $codec);
             }
 
             // Preserve explicitly substituted codecs. Only built-in codecs are

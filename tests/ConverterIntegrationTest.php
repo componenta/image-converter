@@ -9,11 +9,14 @@ use Componenta\Image\Converter\Internal\EncodedOutput;
 use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Utils;
 use Psr\Container\ContainerInterface;
+use Componenta\Config\Config;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Environment;
 
 test('factory integrates the current MIME detector with one-shot PSR-7 input', function (): void {
     $container = $this->createStub(ContainerInterface::class);
     $container->method('has')->willReturn(false);
-    $service = (new ImageConverterFactory())($container);
+    $service = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
     $stream = new NoSeekStream(Utils::streamFor($source));
@@ -30,7 +33,7 @@ test('the standard factory forwards the configured geometry limits to built-in c
         static fn(string $id): bool => $id === ImageConversionLimits::class,
     );
     $container->method('get')->with(ImageConversionLimits::class)->willReturn($limits);
-    $service = (new ImageConverterFactory())($container);
+    $service = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
     expect(fn() => $service->convert($source, 'jpeg'))->toThrow(ConversionException::class, 'dimensions exceed');
@@ -41,7 +44,7 @@ test('direct codec factory forwards the configured output limits', function (): 
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->with(ImageConversionLimits::class)->willReturn(true);
     $container->method('get')->with(ImageConversionLimits::class)->willReturn($limits);
-    $codec = (new \Componenta\Image\Converter\Factory\GdJpegConverterFactory())($container);
+    $codec = (new \Componenta\Image\Converter\Factory\GdJpegConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
     expect(fn() => $codec->convert($source))->toThrow(ConversionException::class, 'output byte limit');
