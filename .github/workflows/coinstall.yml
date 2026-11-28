@@ -26,13 +26,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/image-compressor
-          ref: 99364a5e2e6a3814bb94dc4670b7096682cc896a
+          ref: 0457416f48addf00462ec5d68a35cb3a01ebbbb7
           path: .integration-compressor
       - uses: actions/checkout@v7
         with:
           repository: componenta/mimetype-detector
-          ref: 9cdfeea9f70e08eef9f91bd3a767cac461e3d3a5
+          ref: 9cdf5ac78d02263499df51cc626c8077a704a8f3
           path: .integration-detector
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/file-reader
+          ref: d0c13a2e9e5159776b2d981344298d5f2e2ca134
+          path: .integration-file-reader
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -46,6 +51,7 @@ jobs:
               $workspace = getenv("GITHUB_WORKSPACE");
               $manifest = [
                   "repositories" => [
+                      ["type" => "path", "url" => $workspace . "/.integration-file-reader", "options" => ["symlink" => true, "versions" => ["componenta/file-reader" => "1.0.0"]]],
                       ["type" => "path", "url" => $workspace . "/.integration-detector", "options" => ["symlink" => true, "versions" => ["componenta/mimetype-detector" => "2.0.0"]]],
                       ["type" => "path", "url" => $workspace . "/.integration-compressor", "options" => ["symlink" => true, "versions" => ["componenta/image-compressor" => "2.0.0"]]],
                       ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.0"]]],

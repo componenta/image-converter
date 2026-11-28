@@ -34,6 +34,12 @@ jobs:
           extensions: gd, exif
           coverage: none
           tools: composer:v2
+      - name: Select unpublished shared dependencies
+        if: github.ref == 'refs/heads/refactor/image-processing-v2' || github.head_ref == 'refactor/image-processing-v2'
+        run: |
+          composer config repositories.file-reader vcs https://github.com/componenta/file-reader
+          composer config repositories.revised-detector vcs https://github.com/componenta/mimetype-detector
+          composer require --no-interaction --no-update 'componenta/file-reader:dev-main#d0c13a2e9e5159776b2d981344298d5f2e2ca134' 'componenta/mimetype-detector:dev-refactor/mimetype-detector-v3#9cdf5ac78d02263499df51cc626c8077a704a8f3'
       - run: composer install --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.benchmark-baseline --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.regression-baseline --no-interaction --prefer-dist --no-dev

@@ -10,7 +10,7 @@
 composer require componenta/image-converter
 ```
 
-Требования: PHP 8.4 или новее в пределах ветки 8.x, расширения `gd` и `exif`. Зависимости: Componenta Config 4 и MIME Type Detector 2.
+Требования: PHP 8.4 или новее в пределах ветки 8.x, расширения `gd` и `exif`. Зависимости: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader) и MIME Type Detector 2.
 
 Документация для версии 2.x. [Переход с предыдущей версии](UPGRADE.md).
 
@@ -333,7 +333,7 @@ $converter = new ImageConverter(
 | `ConversionStreamException` | Ошибка чтения потока. |
 | `ConversionStreamPositionRestoreException` | Ошибка восстановления позиции потока. |
 
-Превышение лимита размера файла — ошибка обработки, а не файлового ввода-вывода. Причина ошибки, если она сохранена, доступна через `getPrevious()`. При ошибке восстановления позиции исходное исключение чтения доступно в `readFailure`.
+Превышение лимита размера файла — ошибка обработки, а не файлового ввода-вывода. Причина ошибки, если она сохранена, доступна через `getPrevious()`. При ошибке восстановления позиции потока или закрытия файла предшествующее исключение чтения доступно в `readFailure`.
 
 ```php
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;

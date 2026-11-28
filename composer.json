@@ -6,6 +6,7 @@
     "require": {
         "php": "^8.4",
         "componenta/config": "^4.0",
+        "componenta/file-reader": "^1.0",
         "componenta/mimetype-detector": "^2.0",
         "ext-exif": "*",
         "ext-gd": "*",

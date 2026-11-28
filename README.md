@@ -10,7 +10,7 @@ Convert still raster images to a selected format. For same-format recompression,
 composer require componenta/image-converter
 ```
 
-Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and the required GD codecs. Dependencies: Componenta Config 4 and MIME Type Detector 2.
+Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and the required GD codecs. Dependencies: Componenta Config 4, [Componenta File Reader 1](https://github.com/componenta/file-reader) and MIME Type Detector 2.
 
 Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 
@@ -333,7 +333,7 @@ Exceptions are in `Componenta\Image\Converter\Exception`. Catch the relevant cat
 | `ConversionStreamException` | Stream read failure. |
 | `ConversionStreamPositionRestoreException` | Stream position restoration failure. |
 
-Exceeding the file size limit is a processing error, not a file I/O error. A preserved underlying cause is available through `getPrevious()`. On restoration failure, the original read failure is available in `readFailure`.
+Exceeding the file size limit is a processing error, not a file I/O error. A preserved underlying cause is available through `getPrevious()`. On stream restoration or file closing failure, an earlier read failure is available in `readFailure`.
 
 ```php
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
