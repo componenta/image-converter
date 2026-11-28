@@ -11,6 +11,7 @@ use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\Internal\ProcessorAdapter;
+use Componenta\Image\Converter\Internal\ResultMetadata;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
@@ -20,6 +21,7 @@ use Psr\Http\Message\StreamInterface;
 final class ProcessorConverter implements ImageConverterInterface, ImageConversionTargetProviderInterface
 {
     private readonly ProcessorAdapter $adapter;
+    private readonly string $extension;
 
     public string $targetMimeType {
         get => $this->processing->targetMimeType;
@@ -35,7 +37,7 @@ final class ProcessorConverter implements ImageConverterInterface, ImageConversi
     public function __construct(
         ImageProcessorInterface $processor,
         private readonly ImageProcessingOptions $processing,
-        private readonly string $extension,
+        string $extension,
         array $targetAliases = [],
         private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
@@ -50,6 +52,11 @@ final class ProcessorConverter implements ImageConverterInterface, ImageConversi
             $aliases[] = $alias;
         }
         $this->targetAliases = $aliases;
+        try {
+            [, $this->extension] = ResultMetadata::validate($processing->targetMimeType, $extension);
+        } catch (ConversionException $error) {
+            throw new ConversionConfigurationException($error->getMessage(), previous: $error);
+        }
         $this->adapter = new ProcessorAdapter($processor);
     }
 

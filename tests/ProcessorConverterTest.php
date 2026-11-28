@@ -93,3 +93,19 @@ test('explicit encoding mismatch is rejected before source acquisition or custom
     expect(fn() => $service->convert($stream, 'image/jpg', $options))->toThrow(ConversionException::class, 'match the requested target format');
     expect(fn() => $service->convertFile('unreadable-source', 'jpeg', $options))->toThrow(ConversionException::class, 'match the requested target format');
 });
+
+
+test('processor converter rejects invalid result metadata at construction', function (string $extension): void {
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->never())->method('process');
+    $processing = new ImageProcessingOptions('image/png', ['image/jpeg']);
+    expect(fn() => new ProcessorConverter($processor, $processing, $extension))
+        ->toThrow(\Componenta\Image\Converter\Exception\ConversionConfigurationException::class);
+})->with(['', '.png', 'jpeg', 'png.php', 'bad/path']);
+
+test('processor converter normalizes valid extension configuration', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willReturn('result');
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/jpeg']), 'PNG');
+    expect($codec->convert('source')->extension)->toBe('png');
+});
