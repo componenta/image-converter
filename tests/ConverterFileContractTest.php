@@ -16,9 +16,9 @@ use Componenta\Image\Converter\Internal\EncodedOutput;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\Contract\ImageConversionTargetProviderInterface;
+use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConverter;
-use Componenta\Image\Converter\Contract\ImageConverterInterface;
+use Componenta\Image\Converter\ImageConverterInterface;
 use Psr\Http\Message\StreamInterface;
 
 function converterFileFixture(string $bytes): string

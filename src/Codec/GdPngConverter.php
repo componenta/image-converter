@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter\Codec;
 
-use Componenta\Image\Converter\Contract\ImageConverterInterface;
-use Componenta\Image\Converter\Contract\ImageConversionTargetProviderInterface;
+use Componenta\Image\Converter\ImageConverterInterface;
+use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConversionLimits;
 use Componenta\Image\Converter\ConvertedImage;

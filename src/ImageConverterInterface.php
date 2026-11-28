@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Converter\Contract;
+namespace Componenta\Image\Converter;
 
-use Componenta\Image\Converter\ImageConversionOptions;
-use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Psr\Http\Message\StreamInterface;

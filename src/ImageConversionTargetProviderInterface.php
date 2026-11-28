@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Converter\Contract;
-
-use Componenta\Image\Converter\ImageConverter;
+namespace Componenta\Image\Converter;
 
 /** Describes the one fixed output format of a converter registered with ImageConverter. */
 interface ImageConversionTargetProviderInterface

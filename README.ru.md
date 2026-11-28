@@ -168,7 +168,7 @@ $image = $codec->convert($source);
 
 **Исключения:** `ConversionConfigurationException`.
 
-### [`ImageConverterInterface`](src/Contract/ImageConverterInterface.php)
+### [`ImageConverterInterface`](src/ImageConverterInterface.php)
 
 Контракт обработчика. Реализуйте его для добавления собственного формата или способа обработки.
 
@@ -201,7 +201,7 @@ $image = $codec->convert($source);
 
 Оркестратор вызывает этот метод самостоятельно. Он не проверяет содержимое файла или ограничения размеров.
 
-### [`ImageConversionTargetProviderInterface`](src/Contract/ImageConversionTargetProviderInterface.php)
+### [`ImageConversionTargetProviderInterface`](src/ImageConversionTargetProviderInterface.php)
 
 Обязательный дополнительный контракт для регистрации конвертера в оркестраторе.
 

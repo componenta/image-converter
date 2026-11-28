@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter;
 
-use Componenta\Image\Converter\Contract\ImageConverterInterface;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;

@@ -8,10 +8,10 @@ use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionException;
-use Componenta\Image\Converter\Contract\ImageConversionTargetProviderInterface;
+use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConverter;
-use Componenta\Image\Converter\Contract\ImageConverterInterface;
+use Componenta\Image\Converter\ImageConverterInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 

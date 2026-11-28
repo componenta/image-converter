@@ -168,7 +168,7 @@ Built-in codec constructor arguments:
 
 **Exceptions:** `ConversionConfigurationException`.
 
-### [`ImageConverterInterface`](src/Contract/ImageConverterInterface.php)
+### [`ImageConverterInterface`](src/ImageConverterInterface.php)
 
 Codec contract. Implement it to add a custom format or processing strategy.
 
@@ -201,7 +201,7 @@ Checks support for a known source MIME type without reading the image. Built-in 
 
 The orchestrator calls this method itself. It does not validate image content or size limits.
 
-### [`ImageConversionTargetProviderInterface`](src/Contract/ImageConversionTargetProviderInterface.php)
+### [`ImageConversionTargetProviderInterface`](src/ImageConversionTargetProviderInterface.php)
 
 Additional contract required to register a converter with the orchestrator.
 
