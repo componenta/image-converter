@@ -5,6 +5,7 @@ on:
     branches: ['refactor/image-processing-v2']
     paths:
       - '.github/workflows/opaque-png-compare.yml'
+      - 'benchmarks/rss-probe.php'
   workflow_dispatch:
 
 permissions:

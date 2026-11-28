@@ -75,9 +75,11 @@ $baseline = is_string($file) && str_contains($file, '/.benchmark-baseline/');
 $actualVersion = match (true) {
     $baseline => 'v1',
     is_string($file) && str_contains($file, '/.regression-baseline/') => 'reference',
+    is_string($file) && str_contains($file, '/.benchmark-previous/') => 'before',
     default => 'v2',
 };
-if ($actualVersion !== $version) {
+$expectedVersion = $version === 'after' ? 'v2' : $version;
+if ($actualVersion !== $expectedVersion) {
     throw new RuntimeException('Wrong library resolved for RSS measurement: ' . $file);
 }
 
