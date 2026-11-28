@@ -97,5 +97,7 @@ jobs:
 
       - name: Verify custom-only consumer without GD package
         run: |
-          composer remove --working-dir="$RUNNER_TEMP/image-consumer" componenta/gd-image-processor --no-dev --no-interaction
-          php tests/integration/no-gd.php "$RUNNER_TEMP/image-consumer/vendor/autoload.php"
+          mkdir -p "$RUNNER_TEMP/image-consumer-no-gd"
+          php -r '$manifest = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR); unset($manifest["require"]["componenta/gd-image-processor"]); file_put_contents($argv[2], json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));' "$RUNNER_TEMP/image-consumer/composer.json" "$RUNNER_TEMP/image-consumer-no-gd/composer.json"
+          composer install --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev --no-interaction --prefer-dist
+          php tests/integration/no-gd.php "$RUNNER_TEMP/image-consumer-no-gd/vendor/autoload.php"
