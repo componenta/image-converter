@@ -72,7 +72,7 @@ final class ImageConverter
         ImageConverterInterface&ImageConversionTargetProviderInterface $converter,
     ): void {
         $mime = MimeType::tryCreate($converter->targetMimeType);
-        if ($mime === null || !$mime->isImage() || $mime->parameters !== []) {
+        if ($mime === null || !$mime->isImage() || !$mime->parameters->isEmpty()) {
             throw new ConversionConfigurationException('Target must be a concrete image MIME type without parameters.');
         }
         $format = $this->normalizeTargetType($mime->value);
