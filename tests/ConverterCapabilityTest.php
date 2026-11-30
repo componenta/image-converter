@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\ConvertedImage;

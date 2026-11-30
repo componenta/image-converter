@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdJpegConverter;

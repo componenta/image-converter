@@ -6,7 +6,7 @@ namespace Componenta\Image\Converter\Internal;
 
 use Componenta\Detector\Ext;
 use Componenta\Detector\MimeMap;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Processing\MimeTypeAliases;
 

@@ -6,7 +6,7 @@ use Componenta\Config\ConfigFactory;
 use Componenta\Config\Environment;
 use Componenta\DI\ContainerFactory;
 use Componenta\Detector\ConfigProvider as DetectorProvider;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\{GdAvifConverter, GdJpegConverter, GdPngConverter, GdWebPConverter};
 use Componenta\Image\Processing\ImageProcessingLimits;

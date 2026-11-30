@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Componenta\Detector\FinfoDetector;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionFileExceptionInterface;

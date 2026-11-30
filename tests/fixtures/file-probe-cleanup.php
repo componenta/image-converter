@@ -26,7 +26,7 @@ namespace Componenta\Stdlib {
 
 namespace {
     require dirname(__DIR__, 2) . '/vendor/autoload.php';
-    use Componenta\Detector\MimeType;
+    use Componenta\Mime\MimeType;
     use Componenta\Detector\MimeTypeDetectorInterface;
     use Psr\Http\Message\StreamInterface;
     use Componenta\Image\Converter\ImageConverter;

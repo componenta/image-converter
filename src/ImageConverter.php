@@ -17,7 +17,7 @@ use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeTypeDetectorInterface;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Image\Converter\Internal\DefaultCodecs;
 use Componenta\Image\Converter\Internal\FileReader;
 use Componenta\Image\Converter\Internal\SourceReader;

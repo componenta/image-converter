@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter\Tests;
 
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionException;

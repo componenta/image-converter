@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\Exception\ConversionException;
@@ -243,7 +243,7 @@ test('unsupported caller targets cannot inject control bytes or unbounded input 
 test('unsupported source diagnostics also avoid unbounded target input', function (): void {
     $codec = new RegistrationCodec('image/x-special');
     $detector = $this->createStub(\Componenta\Detector\MimeTypeDetectorInterface::class);
-    $detector->method('detectMimeType')->willReturn(new \Componenta\Detector\MimeType('image/gif'));
+    $detector->method('detectMimeType')->willReturn(new \Componenta\Mime\MimeType('image/gif'));
     $service = new ImageConverter([$codec], $detector);
     $target = str_repeat(' ', 300) . 'image/x-special';
     expect(fn() => $service->convert('source', $target))
