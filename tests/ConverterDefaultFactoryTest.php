@@ -105,7 +105,7 @@ test('container factory preserves a custom replacement even when it supports a d
 });
 
 test('default composition omits an unavailable native encoder', function (): void {
-    if (!function_exists('exec')) {
+    if (!function_exists('proc_open')) {
         $this->markTestSkipped('Process execution is unavailable.');
     }
     $autoload = dirname(__DIR__) . '/vendor/autoload.php';
@@ -115,9 +115,20 @@ test('default composition omits an unavailable native encoder', function (): voi
         . 'if ($service->canConvertFormat("image/png", "avif")) { exit(4); } '
         . 'if (in_array("image/avif", $service->targetMimeTypes, true)) { exit(5); } '
         . 'echo "ok";';
-    $output = [];
-    $status = 0;
-    exec(escapeshellarg(PHP_BINARY) . ' -d disable_functions=imageavif -r ' . escapeshellarg($script), $output, $status);
-    expect($status)->toBe(0);
-    expect(implode("\n", $output))->toBe('ok');
+    $process = proc_open(
+        [PHP_BINARY, '-d', 'disable_functions=imageavif', '-r', $script],
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+    );
+    expect(is_resource($process))->toBeTrue();
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $status = proc_close($process);
+
+    expect($stderr)->toBe('')
+        ->and($status)->toBe(0)
+        ->and($stdout)->toBe('ok');
 });

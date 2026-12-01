@@ -48,7 +48,8 @@ test('known image types reject extensions that contradict the MIME catalog', fun
 
 test('known aliases and unmapped custom image types retain valid extensions', function (string $mime, string $extension, string $expected): void {
     $result = new ConvertedImage('bytes', $mime, $extension);
-    expect($result->extension)->toBe($expected);
+    expect($result->extension)->toBe($expected)
+        ->and($result->mimeType)->toBe(strtolower($mime));
 })->with([
     ['image/jpeg', 'JPE', 'jpe'],
     ['image/pjpeg', 'jpeg', 'jpeg'],

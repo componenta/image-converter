@@ -37,6 +37,18 @@ final class ConverterStreamContractTest extends TestCase
         self::assertSame(3, $stream->tell());
     }
 
+    public function testExactInputLimitPreservesTheBorrowedStream(): void
+    {
+        $bytes = "a\0bcd";
+        $stream = \GuzzleHttp\Psr7\Utils::streamFor($bytes);
+        $stream->seek(2);
+        $service = $this->service($bytes, new ImageProcessingLimits(maxInputBytes: strlen($bytes)));
+
+        self::assertSame('result', $service->convert($stream, 'webp')->content);
+        self::assertSame(2, $stream->tell());
+        self::assertSame('bcd', $stream->read(3));
+    }
+
     public function testByteLimitIsEnforcedAndPositionRestoredOnFailure(): void
     {
         $stream = $this->stream('too-large', true, 2);
@@ -46,7 +58,8 @@ final class ConverterStreamContractTest extends TestCase
             $service->convert($stream, 'webp');
             self::fail('Expected input limit failure.');
         } catch (ConversionException $error) {
-            self::assertStringContainsString('byte limit', $error->getMessage());
+            self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
+            self::assertInstanceOf(\Componenta\Stdlib\Exception\StreamSizeLimitException::class, $error->getPrevious());
             self::assertSame(2, $stream->tell());
         }
     }
@@ -54,8 +67,13 @@ final class ConverterStreamContractTest extends TestCase
     public function testOversizedStringIsRejectedBeforeDetection(): void
     {
         $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
-        $this->expectException(ConversionException::class);
-        $service->convert('too-large', 'webp');
+        try {
+            $service->convert('too-large', 'webp');
+            self::fail('Expected input limit failure.');
+        } catch (ConversionException $error) {
+            self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
+            self::assertNull($error->getPrevious());
+        }
     }
 
     private function service(string $expected, ImageProcessingLimits $limits = new ImageProcessingLimits()): ImageConverter
