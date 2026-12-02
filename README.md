@@ -295,7 +295,7 @@ Immutable resource limits. All values must be positive.
 | `maxHeight` | `int` | `8192` | Maximum height. |
 | `maxOutputBytes` | `int` | `67108864` | Maximum output size (64 MiB). |
 
-**Exceptions:** `ConversionConfigurationException`.
+Invalid limit values throw `InvalidArgumentException`.
 
 When configuring manually, pass the same limits to the orchestrator and codecs:
 

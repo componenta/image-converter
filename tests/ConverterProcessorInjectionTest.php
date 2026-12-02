@@ -31,7 +31,7 @@ test('GD converter uses the supplied processor contract and the same limits', fu
 test('GD converter translates custom processing failures through the exception interface', function (): void {
     $failure = new class('codec failure') extends RuntimeException implements ImageProcessingExceptionInterface {};
     $processor = $this->createMock(ImageProcessorInterface::class);
-    $processor->method('process')->willThrowException($failure);
+    $processor->expects($this->once())->method('process')->willThrowException($failure);
     try {
         (new GdJpegConverter(processor: $processor))->convert('original');
         $this->fail('Expected conversion failure.');

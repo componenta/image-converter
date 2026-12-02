@@ -18,8 +18,9 @@ final readonly class GdJpegConverterFactory
      */
     public function __invoke(ContainerValue $container): GdJpegConverter
     {
-        $limits = $container->find(ImageProcessingLimits::class, type: ImageProcessingLimits::class)
-            ?? new ImageProcessingLimits();
+        $limits = $container->has(ImageProcessingLimits::class)
+            ? $container->get(ImageProcessingLimits::class, ImageProcessingLimits::class)
+            : new ImageProcessingLimits();
 
         return new GdJpegConverter(limits: $limits);
     }

@@ -295,7 +295,7 @@ $image = $codec->convert($source);
 | `maxHeight` | `int` | `8192` | Максимальная высота. |
 | `maxOutputBytes` | `int` | `67108864` | Максимальный выходной размер (64 МиБ). |
 
-**Исключения:** `ConversionConfigurationException`.
+Недопустимые значения лимитов приводят к `InvalidArgumentException`.
 
 При ручной настройке передавайте один объект ограничений оркестратору и обработчикам:
 

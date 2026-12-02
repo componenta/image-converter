@@ -30,9 +30,6 @@ jobs:
           extensions: gd, exif
           coverage: none
           tools: composer:v2
-      - name: Select unpublished shared dependencies
-        if: github.ref == 'refs/heads/refactor/image-processing-v2' || github.head_ref == 'refactor/image-processing-v2'
-        run: bash tests/integration/prepare-dependencies.sh
       - run: composer install --no-interaction --prefer-dist
       - run: composer install --working-dir=.benchmark-previous --no-interaction --prefer-dist
       - name: Interleaved before and after comparisons

@@ -30,9 +30,15 @@ dataset('converter codec factories', [
 test('each codec factory registers correctly and validates configured limits', function (string $factory, string $codec, string $mime): void {
     $registrations = (new ConfigProvider())()[ConfigKey::DEPENDENCIES][ConfigKey::FACTORIES];
     expect($registrations[$codec])->toBe($factory);
+    $unbound = $this->createMock(ContainerInterface::class);
+    $unbound->method('has')->willReturn(false);
+    $unbound->expects($this->never())->method('get');
+    $defaultContext = new ContainerValue($unbound, new Config([], new Environment([])));
+    expect((new $factory())($defaultContext))->toBeInstanceOf($codec);
+
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
-    $container->method('get')->with(ImageProcessingLimits::class)->willReturn(new ImageProcessingLimits(maxOutputBytes: 1));
+    $container->expects($this->once())->method('get')->with(ImageProcessingLimits::class)->willReturn(new ImageProcessingLimits(maxOutputBytes: 1));
     $context = new ContainerValue($container, new Config([], new Environment([])));
     $instance = (new $factory())($context);
     expect($instance)->toBeInstanceOf($codec);
@@ -43,7 +49,7 @@ test('each codec factory registers correctly and validates configured limits', f
     }
     $invalid = $this->createMock(ContainerInterface::class);
     $invalid->method('has')->willReturn(true);
-    $invalid->method('get')->with(ImageProcessingLimits::class)->willReturn(null);
+    $invalid->expects($this->once())->method('get')->with(ImageProcessingLimits::class)->willReturn(null);
     expect(fn() => (new $factory())(new ContainerValue($invalid, new Config([], new Environment([])))))
         ->toThrow(InvalidContainerValueException::class);
 })->with('converter codec factories');

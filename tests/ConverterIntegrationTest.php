@@ -32,7 +32,7 @@ test('the standard factory forwards the configured geometry limits to built-in c
     $container->method('has')->willReturnCallback(
         static fn(string $id): bool => $id === ImageProcessingLimits::class,
     );
-    $container->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
+    $container->expects($this->once())->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $service = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
@@ -43,7 +43,7 @@ test('direct codec factory forwards the configured output limits', function (): 
     $limits = new ImageProcessingLimits(maxOutputBytes: 1);
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
-    $container->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
+    $container->expects($this->once())->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $codec = (new \Componenta\Image\Converter\Factory\GdJpegConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));

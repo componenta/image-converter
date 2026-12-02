@@ -2,9 +2,9 @@
 
 - The orchestrator constructor now accepts the iterable of converters first, followed by the MIME detector (defaults to `FinfoDetector`) and limits. Named arguments remain compatible. Use `ImageConverter::createDefault()` for all available built-in codecs; a bare constructor still creates an empty registry.
 
-- The package now has its own PSR-4 namespace, `Componenta\Image\Converter`. Update imports and DI configuration: codecs move to `Componenta\Image\Converter\Codec`, exceptions (including exception interfaces) to `Componenta\Image\Converter\Exception`, and factories to `Componenta\Image\Converter\Factory`. The orchestrator, codec interfaces, result, options, limits and config provider live directly in the package namespace. No compatibility aliases are exported.
+- The package now uses the PSR-4 namespace `Componenta\Image\Converter`. Import the orchestrator, codec interfaces, result, options and config provider from that namespace. Import codecs from `Componenta\Image\Converter\Codec`, exceptions and their interfaces from `Componenta\Image\Converter\Exception`, and factories from `Componenta\Image\Converter\Factory`. Apply the same changes to DI service IDs. Use `Componenta\Image\Processing\ImageProcessingLimits` for shared limits and as the DI service ID for configured limits.
 
-- Require Componenta Config 4 and MIME Type Detector 3. Custom detectors return `?MimeType`, not a string. EXIF is required only by the GD implementation.
+- Require Componenta Config 4, Image Processing 1.1 and MIME Type Detector 3. Custom detectors return `?Componenta\Mime\MimeType`. The optional GD implementation requires EXIF.
 - Built-in GD codecs reject unsupported source formats, unavailable codecs, declared animation and input limits; constructor defaults are validated immediately.
 - PNG options use `compressionLevel: 0..9`, not `quality`. For the old mapping, use `9 - (int) round($oldQuality / 100 * 9)`.
 - Replace the third argument to `ImageConverter::convert()` and the second argument to a fixed converter with `new ImageConversionOptions(quality: $quality)`. Custom implementations of `ImageConverterInterface` must accept `?ImageConversionOptions $options = null`. Conflicting target registration now throws instead of overwriting.
@@ -38,7 +38,7 @@
 
 - Stream reading uses `componenta/stream-reader:^1.0` with the same ownership and size-limit policy. The conversion and stream failure contracts remain separate. A stream returning more bytes than requested is a stream contract violation, not a valid oversized input.
 
-- Use `Componenta\Image\Processing\ImageProcessingLimits` in place of the former package-specific limits class, including the DI service ID. Invalid limits throw `InvalidArgumentException`.
+- Invalid `ImageProcessingLimits` values throw `InvalidArgumentException`.
 
 - The default DI provider no longer aliases `ImageConverterInterface` to WebP. Resolve `ImageConverter` or register an explicit fixed-format codec binding.
 

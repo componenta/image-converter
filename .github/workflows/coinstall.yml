@@ -23,51 +23,6 @@ jobs:
         php: ['8.4', '8.5']
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/image-compressor
-          ref: 2848b556b5f36cb6a3dcef59c367674fd21c1aa5
-          path: .integration-compressor
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/mimetype-detector
-          ref: 676e9b522e89be25b605836202fc7df1fe6129fb
-          path: .integration-detector
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/file-reader
-          ref: 95dd849ae8a775a8e39b35518d9d217f8f01b163
-          path: .integration-file-reader
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/resource-stream-reader
-          ref: bb94497db123d916ca1631c9ea18f802d083f87e
-          path: .integration-resource-stream-reader
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/stream-reader
-          ref: c5b2ba2debbc769d415ed1da000f0aed2c0bafd2
-          path: .integration-stream-reader
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/image-processing
-          ref: 9409be820da83ff2df9bc4ea07b8f1b1d904afde
-          path: .integration-image-processing
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/gd-image-processor
-          ref: 1e86adbbce0376661992355b1c3c8e5b1ca0538d
-          path: .integration-gd-image-processor
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/image-metadata
-          ref: 340b02c2d8273b8166172ea13ada05e782e99388
-          path: .integration-image-metadata
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/mime-type
-          ref: 58713e32641f522412ac6070a6d78e814f8cbcba
-          path: .integration-mime-type
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -81,20 +36,11 @@ jobs:
               $workspace = getenv("GITHUB_WORKSPACE");
               $manifest = [
                   "repositories" => [
-                      ["type" => "path", "url" => $workspace . "/.integration-image-processing", "options" => ["symlink" => true, "versions" => ["componenta/image-processing" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-gd-image-processor", "options" => ["symlink" => true, "versions" => ["componenta/gd-image-processor" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-stream-reader", "options" => ["symlink" => true, "versions" => ["componenta/stream-reader" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-file-reader", "options" => ["symlink" => true, "versions" => ["componenta/file-reader" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-resource-stream-reader", "options" => ["symlink" => true, "versions" => ["componenta/resource-stream-reader" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-detector", "options" => ["symlink" => true, "versions" => ["componenta/mimetype-detector" => "3.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-image-metadata", "options" => ["symlink" => true, "versions" => ["componenta/image-metadata" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-mime-type", "options" => ["symlink" => true, "versions" => ["componenta/mime-type" => "1.0.0"]]],
-                      ["type" => "path", "url" => $workspace . "/.integration-compressor", "options" => ["symlink" => true, "versions" => ["componenta/image-compressor" => "2.0.0"]]],
                       ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.0"]]],
                   ],
                   "require" => [
-                      "componenta/gd-image-processor" => "1.0.0",
-                      "componenta/image-compressor" => "2.0.0",
+                      "componenta/gd-image-processor" => "^1.0",
+                      "componenta/image-compressor" => "^2.0",
                       "componenta/image-converter" => "2.0.0",
                       "componenta/config" => "^4.0",
                       "componenta/mimetype-detector" => "^3.0",
@@ -103,6 +49,7 @@ jobs:
               file_put_contents(getenv("RUNNER_TEMP") . "/image-consumer/composer.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
           '
           composer install --working-dir="$RUNNER_TEMP/image-consumer" --no-dev --no-interaction --prefer-dist
+          composer audit --working-dir="$RUNNER_TEMP/image-consumer" --locked --no-dev
           composer dump-autoload --working-dir="$RUNNER_TEMP/image-consumer" --optimize --strict-ambiguous
       - name: Verify independent contract, GD processor, providers and image pipeline
         run: php tests/integration/coinstall.php "$RUNNER_TEMP/image-consumer/vendor/autoload.php"
@@ -118,5 +65,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/image-consumer-no-gd"
           php -r '$manifest = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR); unset($manifest["require"]["componenta/gd-image-processor"]); file_put_contents($argv[2], json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));' "$RUNNER_TEMP/image-consumer/composer.json" "$RUNNER_TEMP/image-consumer-no-gd/composer.json"
           composer install --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev --no-interaction --prefer-dist
+          composer audit --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --locked --no-dev
           composer check-platform-reqs --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev
           php tests/integration/no-gd.php "$RUNNER_TEMP/image-consumer-no-gd/vendor/autoload.php"
