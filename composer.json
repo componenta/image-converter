@@ -6,7 +6,7 @@
     "require": {
         "componenta/config": "^4.0",
         "componenta/file-reader": "^1.0",
-        "componenta/image-processing": "^1.1",
+        "componenta/image-processing": "^1.0",
         "componenta/mime-type": "^1.0",
         "componenta/mimetype-detector": "^3.0",
         "componenta/stream-reader": "^1.0",
