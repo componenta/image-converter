@@ -4,7 +4,7 @@
 
 - The package now uses the PSR-4 namespace `Componenta\Image\Converter`. Import the orchestrator, codec interfaces, result, options and config provider from that namespace. Import codecs from `Componenta\Image\Converter\Codec`, exceptions and their interfaces from `Componenta\Image\Converter\Exception`, and factories from `Componenta\Image\Converter\Factory`. Apply the same changes to DI service IDs. Use `Componenta\Image\Processing\ImageProcessingLimits` for shared limits and as the DI service ID for configured limits.
 
-- Require Componenta Config 4, Image Processing 1.1 and MIME Type Detector 3. Custom detectors return `?Componenta\Mime\MimeType`. The optional GD implementation requires EXIF.
+- Require Componenta Config 4, Image Processing 1.0 and MIME Type Detector 3. Custom detectors return `?Componenta\Mime\MimeType`. The optional GD implementation requires EXIF.
 - Built-in GD codecs reject unsupported source formats, unavailable codecs, declared animation and input limits; constructor defaults are validated immediately.
 - PNG options use `compressionLevel: 0..9`, not `quality`. For the old mapping, use `9 - (int) round($oldQuality / 100 * 9)`.
 - Replace the third argument to `ImageConverter::convert()` and the second argument to a fixed converter with `new ImageConversionOptions(quality: $quality)`. Custom implementations of `ImageConverterInterface` must accept `?ImageConversionOptions $options = null`. Conflicting target registration now throws instead of overwriting.
