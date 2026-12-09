@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Componenta\Image\Converter\Internal;
 
 use Componenta\Image\Converter\Exception\ConversionException;
-use Componenta\Image\Processing\Exception\ImageProcessingExceptionInterface;
+use Componenta\Image\Processing\Exception\ImageProcessingException;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
-use Componenta\Image\Processing\MimeTypeAliases;
+use Componenta\Image\Processing\ImageProcessorRunner;
 use Psr\Http\Message\StreamInterface;
 
 /** @internal Adapt source ownership and failure contracts without depending on a particular engine. */
@@ -20,8 +20,7 @@ final readonly class ProcessorAdapter
     /** @param list<string> $allowed */
     public function supports(string $source, array $allowed, string $target): bool
     {
-        $source = MimeTypeAliases::normalize($source);
-        return in_array($source, $allowed, true) && $this->processor->supports($source, $target);
+        return ImageProcessorRunner::supports($this->processor, $source, $allowed, $target);
     }
 
     public function process(
@@ -31,16 +30,9 @@ final readonly class ProcessorAdapter
     ): string {
         $raw = SourceReader::read($source, $limits->maxInputBytes);
         try {
-            $encoded = $this->processor->process($raw, $options, $limits);
-        } catch (ImageProcessingExceptionInterface $error) {
-            throw new ConversionException($error->getMessage(), previous: $error);
+            return ImageProcessorRunner::process($this->processor, $raw, $options, $limits);
+        } catch (ImageProcessingException $error) {
+            throw new ConversionException($error->getMessage(), previous: $error->getPrevious());
         }
-        if ($encoded === '') {
-            throw new ConversionException('Image processor returned empty content.');
-        }
-        if (strlen($encoded) > $limits->maxOutputBytes) {
-            throw new ConversionException('Encoded image exceeds the output byte limit.');
-        }
-        return $encoded;
     }
 }

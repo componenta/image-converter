@@ -7,6 +7,7 @@ use Componenta\Image\Converter\Codec\ProcessorConverter;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Gd\GdEncodingOptions;
+use Componenta\Image\Processing\Exception\ImageProcessingException;
 use Componenta\Image\Processing\ImageEncodingOptionsInterface;
 use Componenta\Image\Processing\ImageGeometryOptions;
 use Componenta\Image\Processing\ImageProcessingLimits;
@@ -126,4 +127,65 @@ test('generic converter preserves valid alias declarations and registers them co
     expect($codec->targetAliases)->toBe(['.CUSTOM', 'custom']);
     expect($service->canConvertFormat('image/x-custom', 'custom'))->toBeTrue();
     expect($service->canConvertFormat('image/x-custom', '.CUSTOM'))->toBeTrue();
+});
+
+test('the processor facade chains the original expected engine failure', function (): void {
+    $original = new ImageProcessingException('Engine refused the image.', previous: new RuntimeException('Native cause.'));
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willThrowException($original);
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/png']), 'png');
+
+    expect(fn() => $codec->convert('raw'))->toThrow(function (ConversionException $failure) use ($original): void {
+        expect($failure->getMessage())->toBe('Engine refused the image.')
+            ->and($failure->getPrevious())->toBe($original);
+    });
+});
+
+test('unexpected engine errors propagate through the processor facade unchanged', function (): void {
+    $original = new LogicException('A broken integration.');
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willThrowException($original);
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/png']), 'png');
+
+    expect(fn() => $codec->convert('raw'))->toThrow(function (LogicException $failure) use ($original): void {
+        expect($failure)->toBe($original);
+    });
+});
+
+test('the processor facade reports invalid output with its own exception and no previous failure', function (
+    string $encoded,
+    string $message,
+): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willReturn($encoded);
+    $codec = new ProcessorConverter(
+        $processor,
+        new ImageProcessingOptions('image/png', ['image/png']),
+        'png',
+        limits: new ImageProcessingLimits(maxOutputBytes: 3),
+    );
+
+    expect(fn() => $codec->convert('raw'))->toThrow(function (ConversionException $failure) use ($message): void {
+        expect($failure->getMessage())->toBe($message)
+            ->and($failure->getPrevious())->toBeNull();
+    });
+})->with([
+    'empty' => ['', 'Image processor returned empty content.'],
+    'too large' => ['over', 'Encoded image exceeds the output byte limit.'],
+]);
+
+test('the processor facade rejects excess input before invoking the engine', function (): void {
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->never())->method('process');
+    $codec = new ProcessorConverter(
+        $processor,
+        new ImageProcessingOptions('image/png', ['image/png']),
+        'png',
+        limits: new ImageProcessingLimits(maxInputBytes: 3),
+    );
+
+    expect(fn() => $codec->convert('over'))->toThrow(function (ConversionException $failure): void {
+        expect($failure->getMessage())->toBe('Image source exceeds the input byte limit.')
+            ->and($failure->getPrevious())->toBeNull();
+    });
 });
