@@ -35,7 +35,7 @@ if (($argv[1] ?? '') === 'fixture') {
     }
 
     if ($format === 'jpeg-exif') {
-        // Orientation 1 keeps the expected dimensions identical in both versions.
+        // Orientation 1 preserves the fixture dimensions.
         // A genuine EXIF APP1 segment activates the metadata-reading path.
         $bytes = file_get_contents($path);
         if ($bytes === false) {
@@ -63,23 +63,11 @@ if (($argv[1] ?? '') !== 'run' || count($argv) !== 6) {
 [, , $autoload, $path, $target, $version] = $argv;
 require $autoload;
 
-$current = class_exists(ImageConverter::class);
-$serviceClass = $current ? ImageConverter::class : \Componenta\Image\ImageConverter::class;
-$optionsClass = $current ? ImageConversionOptions::class : \Componenta\Image\ImageConversionOptions::class;
-$jpegClass = $current ? GdJpegConverter::class : \Componenta\Image\GdJpegConverter::class;
-$pngClass = $current ? GdPngConverter::class : \Componenta\Image\GdPngConverter::class;
-$webpClass = $current ? GdWebPConverter::class : \Componenta\Image\GdWebPConverter::class;
-$avifClass = $current ? GdAvifConverter::class : \Componenta\Image\GdAvifConverter::class;
-$file = (new ReflectionClass($serviceClass))->getFileName();
-$baseline = is_string($file) && str_contains($file, '/.benchmark-baseline/');
-$actualVersion = match (true) {
-    $baseline => 'v1',
-    is_string($file) && str_contains($file, '/.regression-baseline/') => 'reference',
-    is_string($file) && str_contains($file, '/.benchmark-previous/') => 'before',
-    default => 'v2',
-};
-$expectedVersion = $version === 'after' ? 'v2' : $version;
-if ($actualVersion !== $expectedVersion) {
+$file = (new ReflectionClass(ImageConverter::class))->getFileName();
+$actualVersion = is_string($file) && str_contains($file, '/.regression-baseline/')
+    ? 'reference'
+    : 'v2';
+if ($actualVersion !== $version) {
     throw new RuntimeException('Wrong library resolved for RSS measurement: ' . $file);
 }
 
@@ -87,19 +75,14 @@ $source = file_get_contents($path);
 if ($source === false) {
     throw new RuntimeException('Unable to read fixture.');
 }
-$service = new $serviceClass(detector: new FinfoDetector(), converters: [
-    new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
+$service = new ImageConverter(detector: new FinfoDetector(), converters: [
+    new GdJpegConverter(), new GdPngConverter(), new GdWebPConverter(), new GdAvifConverter(),
 ]);
 $started = hrtime(true);
-if ($baseline) {
-    $quality = $target === 'png' ? 33 : 80;
-    $result = $service->convert($source, $target, $quality);
-} else {
-    $options = $target === 'png'
-        ? new $optionsClass(compressionLevel: 6)
-        : new $optionsClass(quality: 80);
-    $result = $service->convert($source, $target, $options);
-}
+$options = $target === 'png'
+    ? new ImageConversionOptions(compressionLevel: 6)
+    : new ImageConversionOptions(quality: 80);
+$result = $service->convert($source, $target, $options);
 $elapsed = (hrtime(true) - $started) / 1e6;
 $usage = getrusage();
 $output = getimagesizefromstring($result->content);

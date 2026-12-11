@@ -20,32 +20,12 @@ use PhpBench\Attributes as Bench;
 #[Bench\Iterations(3)]
 final class ImageConverterBench
 {
-    private object $service;
-    /** @var class-string */
-    private string $optionsClass;
+    private ImageConverter $service;
     private string $source;
-    private bool $baseline = false;
 
     /** @param array{source: string, target: string, width: int, height: int, stream: bool} $params */
     public function setUp(array $params): void
     {
-        $current = class_exists(ImageConverter::class);
-        $serviceClass = $current ? ImageConverter::class : \Componenta\Image\ImageConverter::class;
-        $optionsClass = $current ? ImageConversionOptions::class : \Componenta\Image\ImageConversionOptions::class;
-        $jpegClass = $current ? GdJpegConverter::class : \Componenta\Image\GdJpegConverter::class;
-        $pngClass = $current ? GdPngConverter::class : \Componenta\Image\GdPngConverter::class;
-        $webpClass = $current ? GdWebPConverter::class : \Componenta\Image\GdWebPConverter::class;
-        $avifClass = $current ? GdAvifConverter::class : \Componenta\Image\GdAvifConverter::class;
-        $this->optionsClass = $optionsClass;
-        $file = (new \ReflectionClass($serviceClass))->getFileName();
-        $this->baseline = is_string($file) && str_contains($file, '/.benchmark-baseline/');
-        if ($this->baseline !== (getenv('IMAGE_BENCH_BASELINE') === '1')) {
-            throw new \RuntimeException('Benchmark resolved the wrong library version: ' . $file);
-        }
-        $expectedRoot = getenv('IMAGE_BENCH_EXPECTED_ROOT');
-        if ($expectedRoot !== false && (!is_string($file) || !str_starts_with($file, $expectedRoot . '/'))) {
-            throw new \RuntimeException('Benchmark resolved a different checkout: ' . $file);
-        }
         $image = imagecreatetruecolor($params['width'], $params['height']);
         if ($image === false) {
             throw new \RuntimeException('Unable to allocate fixture.');
@@ -73,8 +53,8 @@ final class ImageConverterBench
         } finally {
             ob_end_clean();
         }
-        $this->service = new $serviceClass(detector: new FinfoDetector(), converters: [
-            new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
+        $this->service = new ImageConverter(detector: new FinfoDetector(), converters: [
+            new GdJpegConverter(), new GdPngConverter(), new GdWebPConverter(), new GdAvifConverter(),
         ]);
     }
 
@@ -82,16 +62,9 @@ final class ImageConverterBench
     public function benchProcess(array $params): void
     {
         $source = $params['stream'] ? Utils::streamFor($this->source) : $this->source;
-        $optionsClass = $this->optionsClass;
-        if ($this->baseline) {
-            // v1 maps quality=33 to PNG compression level 6.
-            $quality = $params['target'] === 'png' ? 33 : 80;
-            $this->service->convert($source, $params['target'], $quality);
-            return;
-        }
         $options = $params['target'] === 'png'
-            ? new $optionsClass(compressionLevel: 6)
-            : new $optionsClass(quality: 80);
+            ? new ImageConversionOptions(compressionLevel: 6)
+            : new ImageConversionOptions(quality: 80);
         $this->service->convert($source, $params['target'], $options);
     }
 
@@ -99,25 +72,13 @@ final class ImageConverterBench
     public function cases(): iterable
     {
         $pairs = [['jpeg', 'webp'], ['png', 'jpeg'], ['jpeg', 'png'], ['png', 'webp'], ['webp', 'avif'], ['avif', 'webp'], ['bmp', 'png']];
-        $compare = getenv('IMAGE_BENCH_COMPARE') === '1';
         foreach ($pairs as [$source, $target]) {
-            if ($compare && $source === 'avif' && $target === 'webp') {
-                // AVIF -> WebP was not advertised by v1.0.1.
-                continue;
-            }
-
             foreach ([[1000, 1000], [2000, 2000], [4000, 3000]] as [$width, $height]) {
                 // A 12 MP uncompressed BMP exceeds the default 32 MiB input limit.
                 if ($source === 'bmp' && $width * $height > 10000000) {
                     continue;
                 }
-                if ($compare && $width === 4000 && !in_array($target, ['jpeg', 'png'], true)) {
-                    continue;
-                }
                 foreach ([false, true] as $stream) {
-                    if ($compare && $stream && $width !== 1000) {
-                        continue;
-                    }
                     yield sprintf('%s-%s-%dx%d-%s', $source, $target, $width, $height, $stream ? 'stream' : 'bytes') => [
                         'source' => $source, 'target' => $target,
                         'width' => $width, 'height' => $height, 'stream' => $stream,

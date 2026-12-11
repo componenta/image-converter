@@ -3,7 +3,4 @@
 /.phpunit.cache/
 /.phpbench/
 
-/.benchmark-baseline/
-
 /.integration-compressor/
-/.benchmark-previous/

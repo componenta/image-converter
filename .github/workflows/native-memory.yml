@@ -15,11 +15,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: v1.0.1
-          path: .benchmark-baseline
-      - uses: actions/checkout@v7
-        with:
-          ref: 8d901b59bac4e4203d7ed1f341de45c3b9cf3fe4
+          ref: 76dc9895746518a66b624f5152ec53861cfebda2 # v2.0.1
           path: .regression-baseline
       - uses: shivammathur/setup-php@v2
         with:
@@ -27,11 +23,12 @@ jobs:
           extensions: gd, exif
           coverage: none
           tools: composer:v2
-      - name: Include GD in production benchmark installation
-        run: composer require 'componenta/gd-image-processor:^1.0' --no-update --no-interaction
+      - name: Include GD in both production benchmark installations
+        run: |
+          composer require 'componenta/gd-image-processor:^1.0' --no-update --no-interaction
+          composer require --working-dir=.regression-baseline 'componenta/gd-image-processor:^1.0' --no-update --no-interaction
       - run: composer install --no-interaction --prefer-dist --no-dev
       - run: composer audit --locked --no-dev
-      - run: composer install --working-dir=.benchmark-baseline --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.regression-baseline --no-interaction --prefer-dist --no-dev
       - name: Compare peak RSS on separate PHP processes
         run: |
@@ -44,14 +41,6 @@ jobs:
           php benchmarks/rss-probe.php fixture "$fixtures/webp-4mp" webp 2000 2000
           php benchmarks/rss-probe.php fixture "$fixtures/avif-4mp" avif 2000 2000
           cases="jpeg-12mp:png png-12mp:jpeg jpeg-12mp:webp webp-4mp:avif jpeg-exif-12mp:png avif-4mp:png"
-          # Keep historical v1 results separate from the regression gate.
-          for case in $cases; do
-            fixture="${case%:*}"
-            target="${case#*:}"
-            for attempt in 1 2 3; do
-              php benchmarks/rss-probe.php run .benchmark-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" v1
-            done
-          done
 
           measure() {
             local log="$1" case fixture target attempt
