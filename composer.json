@@ -4,7 +4,7 @@
     "type": "library",
     "license": "MIT",
     "require": {
-        "componenta/config": "^4.0",
+        "componenta/config": "^4.1",
         "componenta/file-reader": "^1.0",
         "componenta/image-processing": "^1.2",
         "componenta/mime-type": "^1.0",

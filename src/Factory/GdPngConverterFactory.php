@@ -18,9 +18,7 @@ final readonly class GdPngConverterFactory
      */
     public function __invoke(ContainerValue $container): GdPngConverter
     {
-        $limits = $container->has(ImageProcessingLimits::class)
-            ? $container->get(ImageProcessingLimits::class, ImageProcessingLimits::class)
-            : new ImageProcessingLimits();
+        $limits = $container->findService(ImageProcessingLimits::class) ?? new ImageProcessingLimits();
 
         return new GdPngConverter(limits: $limits);
     }

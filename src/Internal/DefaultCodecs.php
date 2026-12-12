@@ -32,9 +32,7 @@ final class DefaultCodecs
             GdPngConverter::class,
             GdAvifConverter::class,
         ] as $class) {
-            $codec = $container !== null && $container->has($class)
-                ? $container->get($class, ImageConverterInterface::class)
-                : new $class(limits: $limits);
+            $codec = $container?->findService($class, ImageConverterInterface::class) ?? new $class(limits: $limits);
 
             if (!$codec instanceof ImageConversionTargetProviderInterface) {
                 throw InvalidContainerValueException::forService($class, ImageConversionTargetProviderInterface::class, $codec);
