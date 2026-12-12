@@ -15,14 +15,17 @@
         "psr/http-message": "^2.0"
     },
     "require-dev": {
-        "componenta/gd-image-processor": "^1.0",
+        "componenta/gd-image-processor": "^1.1",
         "guzzlehttp/psr7": "^3.6",
         "pestphp/pest": "^4.0",
         "phpbench/phpbench": "^1.7",
         "phpstan/phpstan": "^2.4"
     },
+    "conflict": {
+        "componenta/gd-image-processor": "<1.1 || >=2.0"
+    },
     "suggest": {
-        "componenta/gd-image-processor": "Required to use the built-in GD codecs; install version ^1.0."
+        "componenta/gd-image-processor": "Required to use the built-in GD codecs; install version ^1.1."
     },
     "autoload": {
         "psr-4": {
