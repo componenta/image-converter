@@ -9,6 +9,7 @@ permissions:
 
 env:
   USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212' }}
+  CONFIG_SOURCE_SHA: '6fbdf331bb095c781bf94c9d052bbe91872efcfb'
   IMAGE_PROCESSING_SOURCE_SHA: 'f6ba82838bd44e37cdd45bcc2720efdfb71a1ce8'
   GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
   IMAGE_COMPRESSOR_SOURCE_SHA: '42627da03cad828f7e0b9915709176e918b76ef5'
@@ -67,6 +68,7 @@ jobs:
               ' "$manifest" "$name" "$version" "$sha")"
               composer config --working-dir="$RUNNER_TEMP/image-consumer" "repositories.$name-commit" --json "$repository"
             }
+            pin_package config 4.1.0 "$CONFIG_SOURCE_SHA"
             pin_package gd-image-processor 1.1.0 "$GD_IMAGE_PROCESSOR_SOURCE_SHA"
             pin_package image-processing 1.2.1 "$IMAGE_PROCESSING_SOURCE_SHA"
             pin_package image-compressor 2.0.3 "$IMAGE_COMPRESSOR_SOURCE_SHA"
@@ -101,6 +103,7 @@ jobs:
                   $lock = json_decode(file_get_contents($lockPath), true, flags: JSON_THROW_ON_ERROR);
                   $packages = array_column($lock["packages"], null, "name");
                   $expected = [
+                      "config" => getenv("CONFIG_SOURCE_SHA"),
                       "image-processing" => getenv("IMAGE_PROCESSING_SOURCE_SHA"),
                       "image-compressor" => getenv("IMAGE_COMPRESSOR_SOURCE_SHA"),
                   ];
