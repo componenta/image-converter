@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter\Exception;
 
+use Componenta\Image\Processing\ImageEncodingValidator;
+
 /**
  * Thrown when image conversion fails.
  */
@@ -39,6 +41,6 @@ class ConversionException extends \RuntimeException implements ConversionExcepti
 
     public static function invalidQuality(int $quality): self
     {
-        return new self(sprintf('Image quality must be between 0 and 100, %d given.', $quality));
+        return new self(ImageEncodingValidator::invalidQualityMessage($quality));
     }
 }

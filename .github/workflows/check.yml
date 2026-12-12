@@ -10,6 +10,8 @@ permissions:
   contents: read
 
 env:
+  USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212' }}
+  IMAGE_PROCESSING_SOURCE_SHA: '12c595ca5bae28a864279c6ca2bfc60adf9aae56'
   GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
 
 jobs:
@@ -29,27 +31,32 @@ jobs:
           extensions: gd, exif
           tools: composer:v2
       - run: composer validate --strict
-      - name: Pin gd-image-processor for shared GD codecs
-        if: github.ref == 'refs/heads/refactor/shared-gd-codecs'
+      - name: Pin the shared encoding validator and GD codecs
+        if: env.USE_IMAGE_CANDIDATES == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          manifest="$RUNNER_TEMP/gd-image-processor-composer.json"
-          curl --fail --silent --show-error --location --retry 3 \
-            "https://raw.githubusercontent.com/componenta/gd-image-processor/$GD_IMAGE_PROCESSOR_SOURCE_SHA/composer.json" \
-            --output "$manifest"
-          repository="$(php -r '
-              $package = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
-              $sha = getenv("GD_IMAGE_PROCESSOR_SOURCE_SHA");
-              $package["version"] = "1.1.0";
-              $package["dist"] = [
-                  "type" => "zip",
-                  "url" => "https://api.github.com/repos/componenta/gd-image-processor/zipball/" . $sha,
-                  "reference" => $sha,
-              ];
-              echo json_encode(["type" => "package", "package" => $package], JSON_THROW_ON_ERROR);
-          ' "$manifest")"
-          composer config repositories.gd-image-processor-commit --json "$repository"
+          pin_package() {
+            local name="$1" version="$2" sha="$3" manifest="$RUNNER_TEMP/$1-composer.json" repository
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://raw.githubusercontent.com/componenta/$name/$sha/composer.json" \
+              --output "$manifest"
+            repository="$(php -r '
+                $package = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+                $name = $argv[2];
+                $package["version"] = $argv[3];
+                $sha = $argv[4];
+                $package["dist"] = [
+                    "type" => "zip",
+                    "url" => "https://api.github.com/repos/componenta/" . $name . "/zipball/" . $sha,
+                    "reference" => $sha,
+                ];
+                echo json_encode(["type" => "package", "package" => $package], JSON_THROW_ON_ERROR);
+            ' "$manifest" "$name" "$version" "$sha")"
+            composer config "repositories.$name-commit" --json "$repository"
+          }
+          pin_package gd-image-processor 1.1.0 "$GD_IMAGE_PROCESSOR_SOURCE_SHA"
+          pin_package image-processing 1.2.0 "$IMAGE_PROCESSING_SOURCE_SHA"
       - if: matrix.dependencies == 'lowest'
         run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
       - if: matrix.dependencies == 'highest'
@@ -73,20 +80,21 @@ jobs:
                   }
               }
           '
-      - name: Verify the installed GD processor commit
-        if: github.ref == 'refs/heads/refactor/shared-gd-codecs'
+      - name: Verify installed image dependency commits
+        if: env.USE_IMAGE_CANDIDATES == 'true'
         shell: bash
         run: |
           php -r '
               $lock = json_decode(file_get_contents("composer.lock"), true, flags: JSON_THROW_ON_ERROR);
               $packages = array_column(array_merge($lock["packages"], $lock["packages-dev"]), null, "name");
-              $dist = $packages["componenta/gd-image-processor"]["dist"] ?? [];
-              $sha = getenv("GD_IMAGE_PROCESSOR_SOURCE_SHA");
-              if (($dist["type"] ?? null) !== "zip" || ($dist["reference"] ?? null) !== $sha
-                  || ($dist["url"] ?? null) !== "https://api.github.com/repos/componenta/gd-image-processor/zipball/" . $sha) {
-                  throw new RuntimeException("Expected the pinned GD processor ZIP in Composer lock.");
+              foreach (["image-processing" => getenv("IMAGE_PROCESSING_SOURCE_SHA"), "gd-image-processor" => getenv("GD_IMAGE_PROCESSOR_SOURCE_SHA")] as $name => $sha) {
+                  $dist = $packages["componenta/" . $name]["dist"] ?? [];
+                  if (($dist["type"] ?? null) !== "zip" || ($dist["reference"] ?? null) !== $sha
+                      || ($dist["url"] ?? null) !== "https://api.github.com/repos/componenta/" . $name . "/zipball/" . $sha) {
+                      throw new RuntimeException("Unexpected source for componenta/" . $name);
+                  }
+                  echo "Verified componenta/", $name, " ", $sha, PHP_EOL;
               }
-              echo "Verified componenta/gd-image-processor ", $sha, PHP_EOL;
           '
       - uses: actions/upload-artifact@v4
         with:

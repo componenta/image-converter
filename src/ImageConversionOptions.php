@@ -6,6 +6,7 @@ namespace Componenta\Image\Converter;
 
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageEncodingValidator;
 use Componenta\Image\Processing\ImageGeometryOptions;
 
 final readonly class ImageConversionOptions
@@ -18,20 +19,9 @@ final readonly class ImageConversionOptions
         public ?ImageEncodingOptionsInterface $encodingOptions = null,
         public ?ImageGeometryOptions $geometry = null,
     ) {
-        if ($encodingOptions !== null && ($quality !== null || $compressionLevel !== null || $avifSpeed !== null)) {
-            throw new ConversionException('Explicit encoding options cannot be combined with convenience encoding settings.');
-        }
-        if ($quality !== null && ($quality < 0 || $quality > 100)) {
-            throw ConversionException::invalidQuality($quality);
-        }
-        if ($compressionLevel !== null && ($compressionLevel < 0 || $compressionLevel > 9)) {
-            throw new ConversionException('PNG compression level must be between 0 and 9.');
-        }
-        if ($avifSpeed !== null && ($avifSpeed < 0 || $avifSpeed > 10)) {
-            throw new ConversionException('AVIF speed must be between 0 and 10.');
-        }
-        if ($compressionLevel !== null && ($quality !== null || $avifSpeed !== null)) {
-            throw new ConversionException('PNG compression level cannot be combined with lossy codec settings.');
+        $error = ImageEncodingValidator::firstError($quality, $compressionLevel, $avifSpeed, $encodingOptions);
+        if ($error !== null) {
+            throw new ConversionException($error);
         }
     }
 }

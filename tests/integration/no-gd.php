@@ -6,15 +6,19 @@ use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\ProcessorConverter;
+use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\ProcessorCompressor;
+use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageGeometryOptions;
+use Componenta\Image\Processing\ImageResize;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
@@ -83,6 +87,35 @@ $processor = new class implements ImageProcessorInterface {
 $encoding = new class implements ImageEncodingOptionsInterface {
     public string $targetMimeType { get => 'image/x-other'; }
 };
+$invalidSettings = [
+    [['encodingOptions' => $encoding, 'quality' => -1], 'Explicit encoding options cannot be combined with convenience encoding settings.'],
+    [['quality' => -1, 'compressionLevel' => 10], 'Image quality must be between 0 and 100, -1 given.'],
+    [['compressionLevel' => 10, 'avifSpeed' => 11], 'PNG compression level must be between 0 and 9.'],
+    [['compressionLevel' => 0, 'avifSpeed' => 11], 'AVIF speed must be between 0 and 10.'],
+    [['compressionLevel' => 0, 'quality' => 0], 'PNG compression level cannot be combined with lossy codec settings.'],
+];
+foreach ([
+    ImageCompressionOptions::class => CompressionException::class,
+    ImageConversionOptions::class => ConversionException::class,
+] as $options => $exception) {
+    foreach ($invalidSettings as [$arguments, $message]) {
+        try {
+            new $options(...$arguments);
+            throw new RuntimeException("Invalid encoding settings accepted by $options.");
+        } catch (CompressionException|ConversionException $error) {
+            if ($error::class !== $exception || $error->getMessage() !== $message) {
+                throw new RuntimeException("Unexpected encoding error for $options.", previous: $error);
+            }
+        }
+    }
+}
+
+$geometry = new ImageGeometryOptions(resize: ImageResize::fit(32, 24));
+if (!(new ImageCompressionOptions(quality: 0, avifSpeed: 10, onlyIfSmaller: true))->onlyIfSmaller
+    || (new ImageConversionOptions(encodingOptions: $encoding, geometry: $geometry))->geometry !== $geometry) {
+    throw new RuntimeException('Encoding settings changed the facade-specific options.');
+}
+
 $converter = new ProcessorConverter($processor, new ImageProcessingOptions('image/x-other', ['image/x-custom']), 'other');
 $compressor = new ProcessorCompressor($processor, new ImageProcessingOptions('image/x-custom', ['image/x-custom']), 'custom');
 if ((new ImageConverter([$converter], $detector))->convert('source', 'image/x-other', new ImageConversionOptions(encodingOptions: $encoding))->content !== 'converted'

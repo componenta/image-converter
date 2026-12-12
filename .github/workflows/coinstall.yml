@@ -8,8 +8,10 @@ permissions:
   contents: read
 
 env:
+  USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212' }}
+  IMAGE_PROCESSING_SOURCE_SHA: '12c595ca5bae28a864279c6ca2bfc60adf9aae56'
   GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
-  IMAGE_COMPRESSOR_SOURCE_SHA: '950f3ddde40c0d513860ec8631a63be742a411c8'
+  IMAGE_COMPRESSOR_SOURCE_SHA: 'a937400f006b0b2c833b7f3c7108bcae59ebbd6d'
 
 jobs:
   coinstall:
@@ -33,19 +35,19 @@ jobs:
               $workspace = getenv("GITHUB_WORKSPACE");
               $manifest = [
                   "repositories" => [
-                      ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.0"]]],
+                      ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.2"]]],
                   ],
                   "require" => [
                       "componenta/gd-image-processor" => "^1.0",
                       "componenta/image-compressor" => "^2.0",
-                      "componenta/image-converter" => "2.0.0",
+                      "componenta/image-converter" => "2.0.2",
                       "componenta/config" => "^4.0",
                       "componenta/mimetype-detector" => "^3.0",
                   ],
               ];
               file_put_contents(getenv("RUNNER_TEMP") . "/image-consumer/composer.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
           '
-          if [ "$GITHUB_REF" = 'refs/heads/refactor/shared-gd-codecs' ]; then
+          if [ "$USE_IMAGE_CANDIDATES" = 'true' ]; then
             pin_package() {
               local name="$1" version="$2" sha="$3" manifest="$RUNNER_TEMP/$1-composer.json" repository
               curl --fail --silent --show-error --location --retry 3 \
@@ -66,7 +68,8 @@ jobs:
               composer config --working-dir="$RUNNER_TEMP/image-consumer" "repositories.$name-commit" --json "$repository"
             }
             pin_package gd-image-processor 1.1.0 "$GD_IMAGE_PROCESSOR_SOURCE_SHA"
-            pin_package image-compressor 2.0.1 "$IMAGE_COMPRESSOR_SOURCE_SHA"
+            pin_package image-processing 1.2.0 "$IMAGE_PROCESSING_SOURCE_SHA"
+            pin_package image-compressor 2.0.2 "$IMAGE_COMPRESSOR_SOURCE_SHA"
           fi
           composer install --working-dir="$RUNNER_TEMP/image-consumer" --no-dev --no-interaction --prefer-dist
           composer audit --working-dir="$RUNNER_TEMP/image-consumer" --locked --no-dev
@@ -89,7 +92,7 @@ jobs:
           composer check-platform-reqs --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev
           php tests/integration/no-gd.php "$RUNNER_TEMP/image-consumer-no-gd/vendor/autoload.php"
       - name: Verify the installed branch sources with and without GD
-        if: github.ref == 'refs/heads/refactor/shared-gd-codecs'
+        if: env.USE_IMAGE_CANDIDATES == 'true'
         shell: bash
         run: |
           php -r '
@@ -97,7 +100,10 @@ jobs:
                   $lockPath = getenv("RUNNER_TEMP") . "/" . $directory . "/composer.lock";
                   $lock = json_decode(file_get_contents($lockPath), true, flags: JSON_THROW_ON_ERROR);
                   $packages = array_column($lock["packages"], null, "name");
-                  $expected = ["image-compressor" => getenv("IMAGE_COMPRESSOR_SOURCE_SHA")];
+                  $expected = [
+                      "image-processing" => getenv("IMAGE_PROCESSING_SOURCE_SHA"),
+                      "image-compressor" => getenv("IMAGE_COMPRESSOR_SOURCE_SHA"),
+                  ];
                   if ($withGd) {
                       $expected["gd-image-processor"] = getenv("GD_IMAGE_PROCESSOR_SOURCE_SHA");
                   } elseif (isset($packages["componenta/gd-image-processor"])) {
