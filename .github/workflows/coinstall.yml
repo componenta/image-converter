@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+env:
+  GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
+  IMAGE_COMPRESSOR_SOURCE_SHA: '950f3ddde40c0d513860ec8631a63be742a411c8'
+
 jobs:
   coinstall:
     runs-on: ubuntu-latest
@@ -41,6 +45,29 @@ jobs:
               ];
               file_put_contents(getenv("RUNNER_TEMP") . "/image-consumer/composer.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
           '
+          if [ "$GITHUB_REF" = 'refs/heads/refactor/shared-gd-codecs' ]; then
+            pin_package() {
+              local name="$1" version="$2" sha="$3" manifest="$RUNNER_TEMP/$1-composer.json" repository
+              curl --fail --silent --show-error --location --retry 3 \
+                "https://raw.githubusercontent.com/componenta/$name/$sha/composer.json" \
+                --output "$manifest"
+              repository="$(php -r '
+                  $package = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+                  $name = $argv[2];
+                  $package["version"] = $argv[3];
+                  $sha = $argv[4];
+                  $package["dist"] = [
+                      "type" => "zip",
+                      "url" => "https://api.github.com/repos/componenta/" . $name . "/zipball/" . $sha,
+                      "reference" => $sha,
+                  ];
+                  echo json_encode(["type" => "package", "package" => $package], JSON_THROW_ON_ERROR);
+              ' "$manifest" "$name" "$version" "$sha")"
+              composer config --working-dir="$RUNNER_TEMP/image-consumer" "repositories.$name-commit" --json "$repository"
+            }
+            pin_package gd-image-processor 1.1.0 "$GD_IMAGE_PROCESSOR_SOURCE_SHA"
+            pin_package image-compressor 2.0.1 "$IMAGE_COMPRESSOR_SOURCE_SHA"
+          fi
           composer install --working-dir="$RUNNER_TEMP/image-consumer" --no-dev --no-interaction --prefer-dist
           composer audit --working-dir="$RUNNER_TEMP/image-consumer" --locked --no-dev
           composer dump-autoload --working-dir="$RUNNER_TEMP/image-consumer" --optimize --strict-ambiguous
@@ -61,3 +88,28 @@ jobs:
           composer audit --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --locked --no-dev
           composer check-platform-reqs --working-dir="$RUNNER_TEMP/image-consumer-no-gd" --no-dev
           php tests/integration/no-gd.php "$RUNNER_TEMP/image-consumer-no-gd/vendor/autoload.php"
+      - name: Verify the installed branch sources with and without GD
+        if: github.ref == 'refs/heads/refactor/shared-gd-codecs'
+        shell: bash
+        run: |
+          php -r '
+              foreach (["image-consumer" => true, "image-consumer-no-gd" => false] as $directory => $withGd) {
+                  $lockPath = getenv("RUNNER_TEMP") . "/" . $directory . "/composer.lock";
+                  $lock = json_decode(file_get_contents($lockPath), true, flags: JSON_THROW_ON_ERROR);
+                  $packages = array_column($lock["packages"], null, "name");
+                  $expected = ["image-compressor" => getenv("IMAGE_COMPRESSOR_SOURCE_SHA")];
+                  if ($withGd) {
+                      $expected["gd-image-processor"] = getenv("GD_IMAGE_PROCESSOR_SOURCE_SHA");
+                  } elseif (isset($packages["componenta/gd-image-processor"])) {
+                      throw new RuntimeException("The custom-only installation contains the optional GD processor.");
+                  }
+                  foreach ($expected as $name => $sha) {
+                      $dist = $packages["componenta/" . $name]["dist"] ?? [];
+                      if (($dist["type"] ?? null) !== "zip" || ($dist["reference"] ?? null) !== $sha
+                          || ($dist["url"] ?? null) !== "https://api.github.com/repos/componenta/" . $name . "/zipball/" . $sha) {
+                          throw new RuntimeException("Unexpected source for " . $name . " in " . $directory . ".");
+                      }
+                      echo "Verified ", $directory, " ", $name, " ", $sha, PHP_EOL;
+                  }
+              }
+          '
