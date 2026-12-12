@@ -11,7 +11,7 @@ permissions:
 
 env:
   USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212' }}
-  IMAGE_PROCESSING_SOURCE_SHA: '12c595ca5bae28a864279c6ca2bfc60adf9aae56'
+  IMAGE_PROCESSING_SOURCE_SHA: 'f6ba82838bd44e37cdd45bcc2720efdfb71a1ce8'
   GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
           extensions: gd, exif
           tools: composer:v2
       - run: composer validate --strict
-      - name: Pin the shared encoding validator and GD codecs
+      - name: Pin Image Processing and GD codecs
         if: env.USE_IMAGE_CANDIDATES == 'true'
         shell: bash
         run: |
@@ -56,7 +56,7 @@ jobs:
             composer config "repositories.$name-commit" --json "$repository"
           }
           pin_package gd-image-processor 1.1.0 "$GD_IMAGE_PROCESSOR_SOURCE_SHA"
-          pin_package image-processing 1.2.0 "$IMAGE_PROCESSING_SOURCE_SHA"
+          pin_package image-processing 1.2.1 "$IMAGE_PROCESSING_SOURCE_SHA"
       - if: matrix.dependencies == 'lowest'
         run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
       - if: matrix.dependencies == 'highest'

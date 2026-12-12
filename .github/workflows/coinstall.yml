@@ -9,9 +9,9 @@ permissions:
 
 env:
   USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212' }}
-  IMAGE_PROCESSING_SOURCE_SHA: '12c595ca5bae28a864279c6ca2bfc60adf9aae56'
+  IMAGE_PROCESSING_SOURCE_SHA: 'f6ba82838bd44e37cdd45bcc2720efdfb71a1ce8'
   GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
-  IMAGE_COMPRESSOR_SOURCE_SHA: 'a937400f006b0b2c833b7f3c7108bcae59ebbd6d'
+  IMAGE_COMPRESSOR_SOURCE_SHA: '42627da03cad828f7e0b9915709176e918b76ef5'
 
 jobs:
   coinstall:
@@ -35,12 +35,12 @@ jobs:
               $workspace = getenv("GITHUB_WORKSPACE");
               $manifest = [
                   "repositories" => [
-                      ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.2"]]],
+                      ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.3"]]],
                   ],
                   "require" => [
                       "componenta/gd-image-processor" => "^1.0",
                       "componenta/image-compressor" => "^2.0",
-                      "componenta/image-converter" => "2.0.2",
+                      "componenta/image-converter" => "2.0.3",
                       "componenta/config" => "^4.0",
                       "componenta/mimetype-detector" => "^3.0",
                   ],
@@ -68,8 +68,8 @@ jobs:
               composer config --working-dir="$RUNNER_TEMP/image-consumer" "repositories.$name-commit" --json "$repository"
             }
             pin_package gd-image-processor 1.1.0 "$GD_IMAGE_PROCESSOR_SOURCE_SHA"
-            pin_package image-processing 1.2.0 "$IMAGE_PROCESSING_SOURCE_SHA"
-            pin_package image-compressor 2.0.2 "$IMAGE_COMPRESSOR_SOURCE_SHA"
+            pin_package image-processing 1.2.1 "$IMAGE_PROCESSING_SOURCE_SHA"
+            pin_package image-compressor 2.0.3 "$IMAGE_COMPRESSOR_SOURCE_SHA"
           fi
           composer install --working-dir="$RUNNER_TEMP/image-consumer" --no-dev --no-interaction --prefer-dist
           composer audit --working-dir="$RUNNER_TEMP/image-consumer" --locked --no-dev
