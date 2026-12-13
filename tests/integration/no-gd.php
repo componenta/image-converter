@@ -48,14 +48,23 @@ if ($defaultConverter->targetMimeTypes !== [] || $defaultCompressor->canCompress
     throw new RuntimeException('Container factories registered unavailable GD codecs.');
 }
 
-try {
-    (new GdJpegConverter())->convert('source');
-    throw new RuntimeException('Unavailable converter unexpectedly succeeded.');
-} catch (ConversionExceptionInterface) {}
-try {
-    (new GdJpegCompressor())->compress('source');
-    throw new RuntimeException('Unavailable compressor unexpectedly succeeded.');
-} catch (CompressionExceptionInterface) {}
+$unsupported = 'Options are not supported by this image codec.';
+$unavailable = 'GD image processor is not installed.';
+foreach ([
+    [fn() => (new GdJpegConverter())->convert('source'), ConversionException::class, $unavailable],
+    [fn() => (new GdJpegCompressor())->compress('source'), CompressionException::class, $unavailable],
+    [fn() => (new GdJpegConverter())->convert('source', new ImageConversionOptions(avifSpeed: 0)), ConversionException::class, $unsupported],
+    [fn() => (new GdJpegCompressor())->compress('source', new ImageCompressionOptions(compressionLevel: 0)), CompressionException::class, $unsupported],
+] as [$operation, $exception, $message]) {
+    try {
+        $operation();
+        throw new RuntimeException('An unavailable codec unexpectedly succeeded.');
+    } catch (CompressionExceptionInterface|ConversionExceptionInterface $error) {
+        if ($error::class !== $exception || $error->getMessage() !== $message) {
+            throw new RuntimeException('Unexpected codec error without GD.', previous: $error);
+        }
+    }
+}
 
 $detector = new class implements MimeTypeDetectorInterface {
     public function detectMimeType(string|StreamInterface $content): ?MimeType

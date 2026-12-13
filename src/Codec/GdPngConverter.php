@@ -9,7 +9,6 @@ use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ConvertedImage;
-use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Image\Converter\Internal\GdProcessor;
 use Componenta\Image\Processing\ImageProcessorInterface;
@@ -19,23 +18,22 @@ final class GdPngConverter implements ImageConverterInterface, ImageConversionTa
 {
     private readonly GdProcessor $processor;
 
+    private const string TARGET = 'image/png';
+
     /** @var list<string> */
     private const array SUPPORTED = ['image/jpeg', 'image/webp', 'image/avif', 'image/bmp'];
 
     /** @throws ConversionConfigurationException */
     public function __construct(
-        private readonly int $defaultCompressionLevel = 6,
-        private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
+        int $defaultCompressionLevel = 6,
+        ImageProcessingLimits $limits = new ImageProcessingLimits(),
         ?ImageProcessorInterface $processor = null,
     ) {
-        if ($defaultCompressionLevel < 0 || $defaultCompressionLevel > 9) {
-            throw new ConversionConfigurationException('PNG compression level must be between 0 and 9.');
-        }
-        $this->processor = new GdProcessor($processor);
+        $this->processor = new GdProcessor(self::SUPPORTED, self::TARGET, $defaultCompressionLevel, $limits, $processor);
     }
 
     public string $targetMimeType {
-        get => 'image/png';
+        get => self::TARGET;
     }
 
     /** @var list<string> */
@@ -49,18 +47,14 @@ final class GdPngConverter implements ImageConverterInterface, ImageConversionTa
         string|StreamInterface $source,
         ?ImageConversionOptions $options = null,
     ): ConvertedImage {
-        if ($options?->quality !== null || $options?->avifSpeed !== null) {
-            throw new ConversionException('PNG supports compressionLevel, not quality or avifSpeed.');
-        }
-        $level = $options->compressionLevel ?? $this->defaultCompressionLevel;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/png', $level, $this->limits, encodingOptions: $options?->encodingOptions, geometry: $options?->geometry);
+        $content = $this->processor->process($source, $options);
 
-        return new ConvertedImage($content, 'image/png', 'png');
+        return new ConvertedImage($content, self::TARGET, 'png');
     }
 
     #[\Override]
     public function supports(string $mimeType): bool
     {
-        return $this->processor->supports($mimeType, self::SUPPORTED, 'image/png');
+        return $this->processor->supports($mimeType);
     }
 }

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Converter\Internal;
 
+use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Image\Converter\Exception\ConversionException;
+use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Gd\GdCodecOptions;
 use Componenta\Image\Gd\GdProcessor as SharedProcessor;
-use Componenta\Image\Processing\ImageEncodingOptionsInterface;
-use Componenta\Image\Processing\ImageGeometryOptions;
+use Componenta\Image\Processing\ImageEncodingValidator;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
@@ -18,37 +19,60 @@ final readonly class GdProcessor
 {
     private ?ProcessorAdapter $adapter;
 
-    public function __construct(?ImageProcessorInterface $processor = null)
-    {
+    /**
+     * @param list<string> $allowed
+     * @throws ConversionConfigurationException
+     */
+    public function __construct(
+        private array $allowed,
+        private string $target,
+        private int $defaultLevel,
+        private ImageProcessingLimits $limits,
+        ?ImageProcessorInterface $processor = null,
+    ) {
+        $error = ImageEncodingValidator::defaultError($target, $defaultLevel);
+        if ($error !== null) {
+            throw new ConversionConfigurationException($error);
+        }
+
         $this->adapter = class_exists(GdCodecOptions::class)
             ? new ProcessorAdapter($processor ?? new SharedProcessor())
             : null;
     }
 
-    /** @param list<string> $allowed */
-    public function supports(string $source, array $allowed, string $target): bool
+    public function supports(string $source): bool
     {
-        return $this->adapter?->supports($source, $allowed, $target) === true;
+        return $this->adapter?->supports($source, $this->allowed, $this->target) === true;
     }
 
-    /** @param list<string> $allowed */
-    public function process(
-        string|StreamInterface $source,
-        array $allowed,
-        string $target,
-        int $quality,
-        ImageProcessingLimits $limits,
-        ?int $avifSpeed = null,
-        ?ImageEncodingOptionsInterface $encodingOptions = null,
-        ?ImageGeometryOptions $geometry = null,
-    ): string {
+    /** @throws ConversionException */
+    public function process(string|StreamInterface $source, ?ImageConversionOptions $options): string
+    {
+        $error = ImageEncodingValidator::targetError(
+            $this->target,
+            $options?->quality,
+            $options?->compressionLevel,
+            $options?->avifSpeed,
+        );
+        if ($error !== null) {
+            throw new ConversionException($error);
+        }
         if ($this->adapter === null) {
             throw new ConversionException('GD image processor is not installed.');
         }
-        $options = GdCodecOptions::create($allowed, $target, $quality, $avifSpeed, $encodingOptions, $geometry);
-        if ($options === null) {
+
+        $processing = GdCodecOptions::create(
+            $this->allowed,
+            $this->target,
+            $options->quality ?? $options->compressionLevel ?? $this->defaultLevel,
+            $options?->avifSpeed,
+            $options?->encodingOptions,
+            $options?->geometry,
+        );
+        if ($processing === null) {
             throw new ConversionException('Encoding options must match the codec target format.');
         }
-        return $this->adapter->process($source, $options, $limits);
+
+        return $this->adapter->process($source, $processing, $this->limits);
     }
 }

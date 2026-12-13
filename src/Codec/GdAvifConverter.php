@@ -9,7 +9,6 @@ use Componenta\Image\Converter\ImageConversionTargetProviderInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Converter\ConvertedImage;
-use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Image\Converter\Internal\GdProcessor;
 use Componenta\Image\Processing\ImageProcessorInterface;
@@ -19,23 +18,22 @@ final class GdAvifConverter implements ImageConverterInterface, ImageConversionT
 {
     private readonly GdProcessor $processor;
 
+    private const string TARGET = 'image/avif';
+
     /** @var list<string> */
     private const array SUPPORTED = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
 
     /** @throws ConversionConfigurationException */
     public function __construct(
-        private readonly int $defaultQuality = 80,
-        private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
+        int $defaultQuality = 80,
+        ImageProcessingLimits $limits = new ImageProcessingLimits(),
         ?ImageProcessorInterface $processor = null,
     ) {
-        if ($defaultQuality < 0 || $defaultQuality > 100) {
-            throw new ConversionConfigurationException(sprintf('Default quality must be between 0 and 100, %d given.', $defaultQuality));
-        }
-        $this->processor = new GdProcessor($processor);
+        $this->processor = new GdProcessor(self::SUPPORTED, self::TARGET, $defaultQuality, $limits, $processor);
     }
 
     public string $targetMimeType {
-        get => 'image/avif';
+        get => self::TARGET;
     }
 
     /** @var list<string> */
@@ -49,18 +47,14 @@ final class GdAvifConverter implements ImageConverterInterface, ImageConversionT
         string|StreamInterface $source,
         ?ImageConversionOptions $options = null,
     ): ConvertedImage {
-        if ($options?->compressionLevel !== null) {
-            throw new ConversionException('Options are not supported by this image codec.');
-        }
-        $level = $options->quality ?? $this->defaultQuality;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/avif', $level, $this->limits, avifSpeed: $options?->avifSpeed, encodingOptions: $options?->encodingOptions, geometry: $options?->geometry);
+        $content = $this->processor->process($source, $options);
 
-        return new ConvertedImage($content, 'image/avif', 'avif');
+        return new ConvertedImage($content, self::TARGET, 'avif');
     }
 
     #[\Override]
     public function supports(string $mimeType): bool
     {
-        return $this->processor->supports($mimeType, self::SUPPORTED, 'image/avif');
+        return $this->processor->supports($mimeType);
     }
 }
