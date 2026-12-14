@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'refactor/shared-contracts-20261212' || github.head_ref == 'refactor/shared-contracts-20261212' }}
+  USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'dev' || github.head_ref == 'dev' }}
   CONFIG_SOURCE_SHA: '6fbdf331bb095c781bf94c9d052bbe91872efcfb'
   IMAGE_PROCESSING_SOURCE_SHA: '86985347d5a48cf9a6ef5d460448455d15b59b3a'
   GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
