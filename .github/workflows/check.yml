@@ -11,9 +11,9 @@ permissions:
 
 env:
   USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'dev' || github.head_ref == 'dev' }}
-  CONFIG_SOURCE_SHA: '6fbdf331bb095c781bf94c9d052bbe91872efcfb'
+  CONFIG_SOURCE_SHA: 'dec6acd617214cdf23e7d06ca4d276aadc8b4ee8'
   IMAGE_PROCESSING_SOURCE_SHA: '86985347d5a48cf9a6ef5d460448455d15b59b3a'
-  GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
+  GD_IMAGE_PROCESSOR_SOURCE_SHA: '5582f5f89d6f648d583dbddd2bc6026cf38ae350'
 
 jobs:
   check:
@@ -125,7 +125,7 @@ jobs:
           for case in webp:avif avif:png; do
             php benchmarks/worker-codec-probe.php native "${case%:*}" "${case#*:}" | tee "$RUNNER_TEMP/native-worker.jsonl"
             php benchmarks/worker-codec-probe.php library "${case%:*}" "${case#*:}" | tee "$RUNNER_TEMP/library-worker.jsonl"
-            php benchmarks/check-worker-memory.php "$RUNNER_TEMP/library-worker.jsonl" "$RUNNER_TEMP/native-worker.jsonl"
+            php vendor/componenta/image-processing/benchmarks/check-worker-memory.php "$RUNNER_TEMP/library-worker.jsonl" "$RUNNER_TEMP/native-worker.jsonl"
           done
       - name: PHPBench smoke
         if: matrix.php == '8.4' && matrix.dependencies == 'highest'
@@ -133,6 +133,6 @@ jobs:
       - name: Verify DI 6 factory integration
         if: matrix.php == '8.5' && matrix.dependencies == 'highest'
         run: |
-          composer require --dev --no-interaction --prefer-dist --with-all-dependencies 'componenta/di:^6.0'
+          composer require --dev --no-interaction --prefer-dist --with-all-dependencies 'componenta/di:^6.1'
           composer audit --locked --abandoned=report
           php tests/integration/di-factories.php vendor/autoload.php

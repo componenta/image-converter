@@ -217,8 +217,14 @@ test('malformed targets cannot normalize to a registered MIME type or alias', fu
     expect($service->canConvert('source', $target))->toBeFalse();
     expect(fn() => $service->convert('source', $target))->toThrow(ConversionException::class);
 })->with([
-    "\0special", "special\0", "special\n", "\rspecial", "\x0bspecial",
-    "image/jpeg\r\n", "\0image/jpeg", '.image/jpeg', '..jpg', '...special',
+    'alias with leading NUL' => "\0special",
+    'alias with trailing NUL' => "special\0",
+    'alias with trailing LF' => "special\n",
+    'alias with leading CR' => "\rspecial",
+    'alias with leading vertical tab' => "\x0bspecial",
+    'MIME with trailing CRLF' => "image/jpeg\r\n",
+    'MIME with leading NUL' => "\0image/jpeg",
+    '.image/jpeg', '..jpg', '...special',
 ]);
 
 test('malformed short alias declarations cannot be published through normalization', function (string $alias): void {
@@ -227,7 +233,14 @@ test('malformed short alias declarations cannot be published through normalizati
         ->toThrow(InvalidArgumentException::class);
     expect($service->targetMimeTypes)->toBe([]);
     expect($service->canConvert('source', 'good'))->toBeFalse();
-})->with(["\0special", "special\0", "special\n", "\rspecial", "\x0bspecial", '..special', '.image/x-special']);
+})->with([
+    'leading NUL' => "\0special",
+    'trailing NUL' => "special\0",
+    'trailing LF' => "special\n",
+    'leading CR' => "\rspecial",
+    'leading vertical tab' => "\x0bspecial",
+    '..special', '.image/x-special',
+]);
 
 
 test('unsupported caller targets cannot inject control bytes or unbounded input into exceptions', function (string $target): void {
@@ -238,7 +251,12 @@ test('unsupported caller targets cannot inject control bytes or unbounded input 
     } catch (ConversionException $error) {
         expect($error->getMessage())->toBe('No image converter is registered for target type [invalid or oversized target].');
     }
-})->with(["bad\r\nfake-log", "bad\0target", "\xfftarget", str_repeat('x', 257)]);
+})->with([
+    'line break' => "bad\r\nfake-log",
+    'embedded NUL' => "bad\0target",
+    'invalid UTF-8' => "\xfftarget",
+    'oversized target' => str_repeat('x', 257),
+]);
 
 test('unsupported source diagnostics also avoid unbounded target input', function (): void {
     $codec = new RegistrationCodec('image/x-special');

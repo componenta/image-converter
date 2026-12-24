@@ -9,10 +9,10 @@ permissions:
 
 env:
   USE_IMAGE_CANDIDATES: ${{ github.ref_name == 'dev' || github.head_ref == 'dev' }}
-  CONFIG_SOURCE_SHA: '6fbdf331bb095c781bf94c9d052bbe91872efcfb'
+  CONFIG_SOURCE_SHA: 'dec6acd617214cdf23e7d06ca4d276aadc8b4ee8'
   IMAGE_PROCESSING_SOURCE_SHA: '86985347d5a48cf9a6ef5d460448455d15b59b3a'
-  GD_IMAGE_PROCESSOR_SOURCE_SHA: '5580690baef6e1380b53a1a10fb18a02d35e8d7a'
-  IMAGE_COMPRESSOR_SOURCE_SHA: '5c03fe95c38698f9dd745eca95b549d60601751f'
+  GD_IMAGE_PROCESSOR_SOURCE_SHA: '5582f5f89d6f648d583dbddd2bc6026cf38ae350'
+  IMAGE_COMPRESSOR_SOURCE_SHA: '64fc653b75b0cfb6a66aaa3d90571c34344eb896'
 
 jobs:
   coinstall:
@@ -39,11 +39,11 @@ jobs:
                       ["type" => "path", "url" => $workspace, "options" => ["symlink" => true, "versions" => ["componenta/image-converter" => "2.0.3"]]],
                   ],
                   "require" => [
-                      "componenta/gd-image-processor" => "^1.0",
-                      "componenta/image-compressor" => "^2.0",
+                      "componenta/gd-image-processor" => "^1.1",
+                      "componenta/image-compressor" => "^2.0.3",
                       "componenta/image-converter" => "2.0.3",
-                      "componenta/config" => "^4.0",
-                      "componenta/mimetype-detector" => "^3.0",
+                      "componenta/config" => "^4.1",
+                      "componenta/mimetype-detector" => "^3.1",
                   ],
               ];
               file_put_contents(getenv("RUNNER_TEMP") . "/image-consumer/composer.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
