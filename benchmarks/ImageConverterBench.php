@@ -9,6 +9,7 @@ use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
 use Componenta\Image\Converter\Codec\GdWebPConverter;
 use Componenta\Image\Converter\Codec\GdAvifConverter;
+use Componenta\Image\Converter\ConvertedImage;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConversionOptions;
 use GuzzleHttp\Psr7\Utils;
@@ -53,19 +54,45 @@ final class ImageConverterBench
         } finally {
             ob_end_clean();
         }
+        unset($image);
         $this->service = new ImageConverter(detector: new FinfoDetector(), converters: [
             new GdJpegConverter(), new GdPngConverter(), new GdWebPConverter(), new GdAvifConverter(),
         ]);
+        $result = $this->convert($params);
+        $expectedMime = 'image/' . $params['target'];
+        $header = getimagesizefromstring($result->content);
+        if ($result->mimeType !== $expectedMime || $header === false || $header['mime'] !== $expectedMime
+            || [$header[0], $header[1]] !== [$params['width'], $params['height']]) {
+            throw new \RuntimeException('Conversion returned an unexpected format or dimensions.');
+        }
+        $decoded = imagecreatefromstring($result->content);
+        if ($decoded === false) {
+            throw new \RuntimeException('Conversion did not produce a decodable image.');
+        }
+        foreach ([[16, 16, [0, 0, 0]], [144, 80, [128, 64, 192]]] as [$x, $y, $expected]) {
+            $color = imagecolorsforindex($decoded, imagecolorat($decoded, $x, $y));
+            foreach (['red', 'green', 'blue'] as $channel => $name) {
+                if (abs($color[$name] - $expected[$channel]) > 32) {
+                    throw new \RuntimeException("Conversion altered the benchmark color at $x, $y.");
+                }
+            }
+        }
     }
 
     /** @param array{source: string, target: string, width: int, height: int, stream: bool} $params */
     public function benchProcess(array $params): void
     {
+        $this->convert($params);
+    }
+
+    /** @param array{source: string, target: string, width: int, height: int, stream: bool} $params */
+    private function convert(array $params): ConvertedImage
+    {
         $source = $params['stream'] ? Utils::streamFor($this->source) : $this->source;
         $options = $params['target'] === 'png'
             ? new ImageConversionOptions(compressionLevel: 6)
             : new ImageConversionOptions(quality: 80);
-        $this->service->convert($source, $params['target'], $options);
+        return $this->service->convert($source, $params['target'], $options);
     }
 
     /** @return iterable<string, array{source: string, target: string, width: int, height: int, stream: bool}> */
