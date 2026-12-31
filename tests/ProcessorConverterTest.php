@@ -189,3 +189,58 @@ test('the processor facade rejects excess input before invoking the engine', fun
             ->and($failure->getPrevious())->toBeNull();
     });
 });
+
+test('generic conversion rejects each convenience option independently', function (array $settings): void {
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->never())->method('process');
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions('image/png', ['image/jpeg']), 'png');
+
+    expect(fn () => $codec->convert('source', new ImageConversionOptions(...$settings)))
+        ->toThrow(ConversionException::class, 'Use engine-specific encodingOptions with a processor codec.');
+})->with([
+    'quality' => [['quality' => 70]],
+    'compression' => [['compressionLevel' => 3]],
+    'speed' => [['avifSpeed' => 6]],
+]);
+
+test('generic conversion without options stays quiet and preserves configured settings', function (): void {
+    $encoding = new GdEncodingOptions('image/png', compressionLevel: 2);
+    $processing = new ImageProcessingOptions($encoding, ['image/jpeg']);
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('process')->with('source', $processing)->willReturn('result');
+    $codec = new ProcessorConverter($processor, $processing, 'png');
+
+    set_error_handler(static function (int $level, string $message, string $file, int $line): never {
+        throw new ErrorException($message, 0, $level, $file, $line);
+    });
+    try {
+        $converted = $codec->convert('source');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($converted->content)->toBe('result');
+});
+
+test('a geometry-only override keeps the generic codec encoding options', function (): void {
+    $encoding = new GdEncodingOptions('image/png', compressionLevel: 2);
+    $geometry = new ImageGeometryOptions(resize: ImageResize::fit(8, 8));
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('process')->with('source', $this->callback(
+        static fn (ImageProcessingOptions $options): bool =>
+            $options->encodingOptions === $encoding && $options->geometry === $geometry,
+    ))->willReturn('result');
+    $codec = new ProcessorConverter($processor, new ImageProcessingOptions($encoding, ['image/jpeg']), 'png');
+
+    expect($codec->convert('source', new ImageConversionOptions(geometry: $geometry))->content)->toBe('result');
+});
+
+test('a generic codec accepts a built-in alias for its own canonical format', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('supports')->willReturn(true);
+    $processing = new ImageProcessingOptions('image/jpeg', ['image/png']);
+    $codec = new ProcessorConverter($processor, $processing, 'jpg', ['.jpg']);
+    $service = new \Componenta\Image\Converter\ImageConverter([$codec]);
+
+    expect($service->canConvertFormat('image/png', 'jpg'))->toBeTrue();
+});

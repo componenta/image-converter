@@ -10,7 +10,9 @@ use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Exception\ConversionExceptionInterface;
 use Componenta\Image\Converter\Exception\ConversionFileExceptionInterface;
+use Componenta\Image\Converter\Exception\ConversionFileReadException;
 use Componenta\Image\Converter\Exception\ConversionStreamExceptionInterface;
+use Componenta\Image\Converter\Exception\ConversionStreamPositionRestoreException;
 use Componenta\Image\Converter\ImageConversionOptions;
 
 test('invalid codec defaults preserve configuration exceptions and messages', function (): void {
@@ -55,4 +57,37 @@ test('built-in codecs reject unsupported settings before reading the image', fun
 
 test('shared resource limits reject invalid configuration', function (): void {
     expect(fn() => new \Componenta\Image\Processing\ImageProcessingLimits(maxPixels: 0))->toThrow(InvalidArgumentException::class);
+});
+
+test('quality diagnostics include the rejected value', function (): void {
+    expect(ConversionException::invalidQuality(101)->getMessage())
+        ->toBe('Image quality must be between 0 and 100, 101 given.');
+});
+
+test('file read exceptions preserve explicit causes and keep the standard defaults', function (): void {
+    $default = new ConversionFileReadException();
+    $read = new RuntimeException('read failed');
+    $close = new RuntimeException('close failed');
+    $failure = new ConversionFileReadException('Image file failed.', 7, $close, $read);
+
+    expect($default->getMessage())->toBe('')
+        ->and($default->getCode())->toBe(0)
+        ->and($failure->getMessage())->toBe('Image file failed.')
+        ->and($failure->getCode())->toBe(7)
+        ->and($failure->getPrevious())->toBe($close)
+        ->and($failure->readFailure)->toBe($read);
+});
+
+test('stream restoration exceptions distinguish a standalone seek failure from a concurrent read failure', function (): void {
+    $seek = new RuntimeException('seek failed');
+    $read = new RuntimeException('read failed');
+    $onlySeek = new ConversionStreamPositionRestoreException($seek);
+    $both = new ConversionStreamPositionRestoreException($seek, $read);
+
+    expect($onlySeek->getMessage())->toBe('Unable to restore image source position.')
+        ->and($onlySeek->getPrevious())->toBe($seek)
+        ->and($onlySeek->readFailure)->toBeNull()
+        ->and($both->getMessage())->toBe('Unable to read image source and restore its original position.')
+        ->and($both->getPrevious())->toBe($seek)
+        ->and($both->readFailure)->toBe($read);
 });

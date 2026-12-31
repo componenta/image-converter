@@ -12,6 +12,7 @@ use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\Codec\GdJpegConverter;
 use Componenta\Image\Converter\Codec\GdPngConverter;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Psr\Http\Message\StreamInterface;
 
 /** A fixed-format test double; mutable declarations exercise defensive registration. */
@@ -107,6 +108,7 @@ test('invalid aliases cannot publish the canonical format or preceding valid ali
     [['valid-alias', 'jpeg']],
     [['valid-alias', '.JPG']],
     [['valid-alias', 'x-png']],
+    [['valid-alias', 'AVIF']],
     [['valid-alias', 'bad/alias']],
     [['key' => 'valid-alias']],
 ]);
@@ -266,4 +268,37 @@ test('unsupported source diagnostics also avoid unbounded target input', functio
     $target = str_repeat(' ', 300) . 'image/x-special';
     expect(fn() => $service->convert('source', $target))
         ->toThrow(ConversionException::class, 'Image converter for target type [invalid or oversized target] does not support source MIME type "image/gif".');
+});
+
+test('unsupported routing preserves a printable target description through the exact diagnostic limit', function (string $target): void {
+    $service = registrationService();
+
+    expect(fn () => $service->convert('source', $target))
+        ->toThrow(ConversionException::class, 'No image converter is registered for target type "' . $target . '".');
+})->with([
+    'MIME separator' => 'image/x-unregistered',
+    '256 characters' => str_repeat('a', 256),
+]);
+
+test('custom codecs may return exactly the orchestrator output limit', function (): void {
+    $codec = new RegistrationCodec('image/x-special', result: new ConvertedImage('12345', 'image/x-special', 'special'));
+    $detector = $this->createStub(MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willReturn(new MimeType('image/png'));
+    $exact = new ImageConverter([$codec], $detector, new ImageProcessingLimits(maxOutputBytes: 5));
+    $small = new ImageConverter([$codec], $detector, new ImageProcessingLimits(maxOutputBytes: 4));
+
+    expect($exact->convert('image', 'x-special')->content)->toBe('12345')
+        ->and(fn () => $small->convert('image', 'x-special'))->toThrow(ConversionException::class, 'output byte limit');
+});
+
+test('repeat registration can add a new alias without replacing the canonical target', function (): void {
+    $codec = new RegistrationCodec('image/x-special', ['first']);
+    $service = registrationService([$codec]);
+    $codec->targetAliases = ['first', 'second'];
+
+    $service->addConverter($codec);
+
+    expect($service->targetMimeTypes)->toBe(['image/x-special'])
+        ->and($service->convert('source', 'first')->content)->toBe('bytes')
+        ->and($service->convert('source', 'second')->content)->toBe('bytes');
 });

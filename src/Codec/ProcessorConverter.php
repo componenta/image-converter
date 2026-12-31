@@ -18,6 +18,10 @@ use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
 
+use function array_is_list;
+use function is_string;
+use function substr;
+
 /** Fixed-target conversion using any implementation of the byte processing contract. */
 final class ProcessorConverter implements ImageConverterInterface, ImageConversionTargetProviderInterface
 {

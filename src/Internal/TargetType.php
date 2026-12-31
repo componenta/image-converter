@@ -7,6 +7,15 @@ namespace Componenta\Image\Converter\Internal;
 use Componenta\Image\Converter\Exception\ConversionConfigurationException;
 use Componenta\Image\Processing\MimeTypeAliases;
 
+use function in_array;
+use function is_string;
+use function preg_match;
+use function str_contains;
+use function str_starts_with;
+use function strtolower;
+use function substr;
+use function trim;
+
 /** Target routing and alias validation shared by the registry and processor codec. @internal */
 final class TargetType
 {

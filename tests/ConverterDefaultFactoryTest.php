@@ -12,6 +12,7 @@ use Componenta\Image\Converter\Exception\ConversionException;
 use Componenta\Image\Converter\Factory\ImageConverterFactory;
 use Componenta\Image\Converter\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Image\Processing\ImageProcessorInterface;
 use Componenta\Image\Converter\ImageConverter;
 use Componenta\Image\Converter\ImageConverterInterface;
 use Componenta\Image\Converter\ImageConversionOptions;
@@ -60,6 +61,45 @@ test('default factory registers exactly the available built-in codecs and matche
     expect($service->targetMimeTypes)->toBe($available);
     expect($fromContainer->targetMimeTypes)->toBe($available);
 });
+
+test('container composition includes a built-in codec with only one supported input', function (
+    string $codecClass,
+    string $target,
+    ?string $input,
+    array $expectedProbes,
+): void {
+    $unsupported = $this->createStub(ImageProcessorInterface::class);
+    $unsupported->method('supports')->willReturn(false);
+    $probes = [];
+    $selected = $this->createStub(ImageProcessorInterface::class);
+    $selected->method('supports')->willReturnCallback(static function (string $source, string $actualTarget) use (
+        &$probes,
+        $input,
+        $target,
+    ): bool {
+        $probes[] = $source;
+
+        return $source === $input && $actualTarget === $target;
+    });
+    $services = [];
+    foreach ([GdWebPConverter::class, GdJpegConverter::class, GdPngConverter::class, GdAvifConverter::class] as $class) {
+        $services[$class] = new $class(processor: $class === $codecClass ? $selected : $unsupported);
+    }
+    $container = $this->createStub(ContainerInterface::class);
+    $container->method('has')->willReturnCallback(static fn (string $id): bool => isset($services[$id]));
+    $container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
+    $service = (new ImageConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
+
+    expect($service->targetMimeTypes)->toBe($input === null ? [] : [$target])
+        ->and($probes)->toBe($expectedProbes);
+})->with([
+    'JPEG source' => [GdPngConverter::class, 'image/png', 'image/jpeg', ['image/jpeg']],
+    'PNG source' => [GdJpegConverter::class, 'image/jpeg', 'image/png', ['image/png']],
+    'WebP source' => [GdJpegConverter::class, 'image/jpeg', 'image/webp', ['image/png', 'image/webp']],
+    'AVIF source' => [GdJpegConverter::class, 'image/jpeg', 'image/avif', ['image/png', 'image/webp', 'image/avif']],
+    'BMP source' => [GdJpegConverter::class, 'image/jpeg', 'image/bmp', ['image/png', 'image/webp', 'image/avif', 'image/bmp']],
+    'no supported sources' => [GdJpegConverter::class, 'image/jpeg', null, ['image/png', 'image/webp', 'image/avif', 'image/bmp']],
+]);
 
 test('static factory forwards the supplied detector and shared limits', function (): void {
     $image = imagecreatetruecolor(3, 2);

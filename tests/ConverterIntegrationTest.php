@@ -42,7 +42,7 @@ test('the standard factory forwards the configured geometry limits to built-in c
 test('direct codec factory forwards the configured output limits', function (): void {
     $limits = new ImageProcessingLimits(maxOutputBytes: 1);
     $container = $this->createMock(ContainerInterface::class);
-    $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
+    $container->method('has')->willReturnMap([[ImageProcessingLimits::class, true]]);
     $container->expects($this->once())->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $codec = (new \Componenta\Image\Converter\Factory\GdJpegConverterFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);

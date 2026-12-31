@@ -14,6 +14,8 @@ use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
 
+use function class_exists;
+
 /** @internal Connect the optional GD codecs to the package adapter. */
 final readonly class GdProcessor
 {

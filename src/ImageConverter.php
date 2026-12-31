@@ -24,6 +24,11 @@ use Componenta\Image\Converter\Internal\SourceReader;
 use Componenta\Image\Converter\Internal\TargetType;
 use Psr\Http\Message\StreamInterface;
 
+use function array_is_list;
+use function array_keys;
+use function str_contains;
+use function substr;
+
 final class ImageConverter
 {
     /** @var array<array-key, array{codec: ImageConverterInterface, format: string}> */

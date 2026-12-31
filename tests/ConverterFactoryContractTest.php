@@ -37,7 +37,7 @@ test('each codec factory registers correctly and validates configured limits', f
     expect((new $factory())($defaultContext))->toBeInstanceOf($codec);
 
     $container = $this->createMock(ContainerInterface::class);
-    $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
+    $container->method('has')->willReturnMap([[ImageProcessingLimits::class, true]]);
     $container->expects($this->once())->method('get')->with(ImageProcessingLimits::class)->willReturn(new ImageProcessingLimits(maxOutputBytes: 1));
     $context = new ContainerValue($container, new Config([], new Environment([])));
     $instance = (new $factory())($context);

@@ -6,6 +6,11 @@ namespace Componenta\Image\Converter\Exception;
 
 use Componenta\Image\Processing\ImageEncodingValidator;
 
+use function json_encode;
+use function preg_match;
+use function sprintf;
+use function strlen;
+
 /**
  * Thrown when image conversion fails.
  */
